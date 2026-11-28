@@ -343,6 +343,9 @@ export global Rig {
     in property <int> add-step;
     in property <FoundDevice> adding;
     in property <string> add-driver-name;
+    /// What the driver's status hook says installing does (a driver already there, what is
+    /// built); empty for the generic line.
+    in property <string> add-driver-note;
     in property <bool> add-busy;
     in property <string> add-error;
     in property <[Device]> add-done;

@@ -299,7 +299,8 @@ export component AddScreen inherits Rectangle {
                     spacing: 16px;
                     alignment: start;
                     Body {
-                        text: @tr("The {} plugin installs the driver of {}.", Rig.add-driver-name, Rig.adding.name);
+                        text: Rig.add-driver-note != "" ? Rig.add-driver-note
+                            : @tr("The {} plugin installs the driver of {}.", Rig.add-driver-name, Rig.adding.name);
                     }
                     Promise { text: @tr("Works with SimRig closed."); }
                     Promise { text: @tr("Starts only when the device is connected."); }

@@ -73,8 +73,11 @@ pub const SETTINGS: &[Setting] = &[
     ),
     game("game_friction", "Friction effect strength", EFFECTS),
     game("game_inertia", "Inertia effect strength", EFFECTS),
+    // simagic-ff accepts up to 100, but the base, like Simagic's software, goes from 0 to 20.
     Setting {
-        help: "Fine detail of the forces: road texture, kerbs.",
+        unit: "",
+        max: Some(20.0),
+        help: "Fine detail of the forces, road texture and kerbs: 0 is the least, 20 the most.",
         ..percent("feedback_detail", "Feedback detail", EFFECTS)
     },
     Setting {

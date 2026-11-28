@@ -85,6 +85,41 @@ fn an_alpha_with_a_newer_firmware_gets_simagic_ff() {
 }
 
 #[test]
+fn a_driver_installed_by_the_user_is_kept_with_simrigs_rules() {
+    let sb = sandbox("foreign");
+    alpha(&sb, NEW_FIRMWARE);
+    // Like the AUR's simagic-ff-dkms 2.0.0: the same DKMS package and module, another version.
+    fs::write(
+        sb.file("dkms-state"),
+        format!("simagic-ff 2.0.0 {KERNEL} installed\n"),
+    )
+    .unwrap();
+    let status = sb.status();
+    assert!(
+        !status.installed && !status.provided_by_system,
+        "{status:?}"
+    );
+    assert_eq!(status.version.as_deref(), Some("2.0.0"));
+    assert!(status.message.unwrap_or_default().contains("keeps it"));
+
+    // Installing adds only SimRig's rules: the module is not touched.
+    let (ok, out, err) = sb.hook("install");
+    assert!(ok, "{out}{err}");
+    assert!(out.contains("not by SimRig"), "{out}");
+    assert!(!sb.log().contains("dkms add"), "{}", sb.log());
+    assert!(sb.file(RULES).is_file());
+    let status = sb.status();
+    assert!(status.installed && !status.provided_by_system, "{status:?}");
+    assert_eq!(status.version.as_deref(), Some("2.0.0"));
+
+    // Removing SimRig's driver keeps the user's module.
+    let (ok, _, err) = sb.hook("uninstall");
+    assert!(ok, "{err}");
+    assert!(sb.dkms().contains("simagic-ff 2.0.0"), "{}", sb.dkms());
+    assert!(!sb.file(RULES).exists());
+}
+
+#[test]
 fn settings_are_saved_as_udev_rules() {
     let sb = sandbox("save");
     sb.install();
