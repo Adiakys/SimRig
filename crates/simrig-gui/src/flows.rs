@@ -262,6 +262,14 @@ impl App {
                     .unwrap_or_default()
                     .into(),
             );
+            rig.set_add_driver_note(
+                plugin
+                    .as_ref()
+                    .and_then(|p| p.driver.as_ref())
+                    .and_then(|s| s.message.clone())
+                    .unwrap_or_default()
+                    .into(),
+            );
             rig.set_add_privileged(
                 plugin
                     .as_ref()
