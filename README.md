@@ -59,26 +59,28 @@ Download the package for your distribution from the
 [latest release](https://github.com/Adiakys/SimRig/releases/latest) and install it:
 
 ```sh
-# Debian, Ubuntu, Linux Mint, Pop!_OS
+# Ubuntu 24.04+, Debian 13+, Linux Mint 22+, Pop!_OS 24.04+
 sudo apt install ./simrig_*_amd64.deb
 
-# Fedora
+# Fedora 40+
 sudo dnf install ./simrig-*.x86_64.rpm
 
-# openSUSE
+# openSUSE Tumbleweed, Leap 16+
 sudo zypper install ./simrig-*.x86_64.rpm
 
-# Arch, Manjaro, EndeavourOS
+# Arch, Manjaro, EndeavourOS, CachyOS
 sudo pacman -U ./simrig-*-x86_64.pkg.tar.zst
 
-# Any other distribution
+# Any other distribution with glibc 2.39 or newer
 tar xzf simrig-*-x86_64-linux.tar.gz && sudo ./simrig-*-x86_64-linux/install.sh
 ```
 
 Then open **SimRig** from your applications and follow the first setup: it checks your system,
 finds your devices and installs what they need.
 
-**Requirements**: an x86-64 Linux with polkit (`pkexec`). Drivers built for your kernel (like
+**Requirements**: an x86-64 Linux with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40
+and later releases; rolling distributions such as Arch) and polkit (`pkexec`). Older releases,
+such as Ubuntu 22.04 or Debian 12, are not supported. Drivers built for your kernel (like
 Fanatec's) also need DKMS, a compiler and your kernel's headers: SimRig tells you what is
 missing.
 

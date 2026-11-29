@@ -7,6 +7,14 @@
     for your kernel. SimRig knows which driver each model needs and installs it for you. See the
     [supported devices](/SimRig/#devices) and your brand's page for what works.
 
+- q: Which Linux distributions does SimRig run on?
+  a: |
+    Any x86-64 distribution with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Linux Mint 22,
+    Pop!_OS 24.04, Fedora 40, openSUSE Tumbleweed and Leap 16, and later releases, plus Arch,
+    Manjaro, EndeavourOS and CachyOS. There are packages for each and a tarball for the rest:
+    see [Install](/SimRig/install/). Older releases, such as Ubuntu 22.04 or Debian 12, are not
+    supported.
+
 - q: Does SimRig need to be running while I play?
   a: |
     No. The drivers do the work, in every game, with SimRig closed. SimRig is only needed to
