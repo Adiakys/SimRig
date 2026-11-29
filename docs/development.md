@@ -178,6 +178,11 @@ cargo build --release
 packaging/build-packages.sh 1.2.3       # → dist/packages
 ```
 
+The packages are built on the oldest Ubuntu supported (24.04), never on `ubuntu-latest`: a binary
+runs only where the glibc is the one it was built against or newer. `build-packages.sh` stops if
+a binary needs a glibc newer than the `libc6` the .deb requires (`packaging/nfpm.yaml`), so a
+build made on a newer system fails there; CI installs the .deb on Ubuntu 24.04 and 26.04.
+
 Each release also goes into `packaging/simrig.metainfo.xml` (`<releases>`, newest first): it is
 what software centres and distribution repositories show. Its screenshots are
 `docs/images/screenshots`, redrawn by `scripts/site.sh shots`; check it with

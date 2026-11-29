@@ -10,6 +10,20 @@ out="$root/dist"
 cd "$root"
 
 packaging/stage.sh "$out/root"
+
+# No binary may need a glibc newer than the one the packages require (libc6 in nfpm.yaml): it
+# would install and then fail to start on the older systems still supported.
+glibc=$(sed -n 's/^ *- libc6 (>= \([0-9.]*\))$/\1/p' packaging/nfpm.yaml)
+test -n "$glibc" || { echo "no libc6 dependency in packaging/nfpm.yaml" >&2; exit 1; }
+too_new=$(find "$out/root" -type f | while IFS= read -r file; do
+    need=$(objdump -T "$file" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' \
+        | sort -uV | tail -n 1)
+    if [ -n "$need" ] && [ "$(printf '%s\n%s\n' "$need" "$glibc" | sort -V | tail -n 1)" != "$glibc" ]; then
+        echo "${file#"$out/root"} needs glibc $need, newer than $glibc"
+    fi
+done)
+[ -z "$too_new" ] || { echo "$too_new" >&2; exit 1; }
+
 mkdir -p "$out/packages" "$out/format"
 rm -f "$out/packages/"*
 for format in deb rpm archlinux; do

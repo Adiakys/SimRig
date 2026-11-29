@@ -29,7 +29,9 @@ env:
 
 jobs:
   packages:
-    runs-on: ubuntu-latest
+    # The oldest Ubuntu supported, never ubuntu-latest: binaries built here need its glibc or an
+    # older one, so they run on it and on every newer system (packaging/build-packages.sh checks).
+    runs-on: ubuntu-24.04
     steps:
       - name: Resolve release tag and version
         id: ref

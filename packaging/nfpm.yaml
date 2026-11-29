@@ -42,6 +42,9 @@ scripts:
 overrides:
   deb:
     depends:
+      # The glibc the binaries are built against (Ubuntu 24.04, see release.yml), or newer. Also
+      # the limit packaging/build-packages.sh checks the binaries against.
+      - libc6 (>= 2.39)
       - pkexec | policykit-1
       - libfontconfig1
       - libxkbcommon0
@@ -51,6 +54,7 @@ overrides:
       - build-essential
   rpm:
     depends:
+      - glibc >= 2.39
       - polkit
       - fontconfig
       - libxkbcommon
@@ -61,6 +65,7 @@ overrides:
       - kernel-devel
   archlinux:
     depends:
+      - glibc>=2.39
       - polkit
       - fontconfig
       - libxkbcommon
