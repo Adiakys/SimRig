@@ -97,6 +97,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3.4" date="2026-11-29">
+      <url type="details">https://github.com/Adiakys/SimRig/releases/tag/v0.3.4</url>
+      <description>
+        <p>Starts again on Ubuntu 24.04, and Simagic fixes.</p>
+        <ul>
+          <li>The app starts on Ubuntu 24.04, Debian 13, Fedora 40 and newer releases</li>
+          <li>Simagic: feedback detail goes from 0 to 20, as on the base</li>
+          <li>Simagic: a simagic-ff installed by other means is kept, and the driver step says so</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.3" date="2026-11-18">
       <url type="details">https://github.com/Adiakys/SimRig/releases/tag/v0.3.3</url>
       <description>
