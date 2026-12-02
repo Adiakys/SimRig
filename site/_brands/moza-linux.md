@@ -3,7 +3,7 @@ title: Moza wheel bases, pedals and shifters on Linux
 nav: Moza
 order: 2
 status: partial
-tested: an R21 Ultra base, a CS Pro steering wheel, CRP2 pedals, an HBP handbrake and an SGP shifter
+tested: an R21 Ultra base, a CS Pro steering wheel, CRP2 pedals, an HBP handbrake, an SGP and an HGP shifter
 summary: Wheel bases R3 to R21 and the steering wheel on them, SR-P and CRP pedals, HBP handbrake, SGP and HGP shifters
 description: >-
   Use a Moza R3, R5, R9, R12, R16 or R21 wheel base on Linux with force feedback and base
@@ -12,7 +12,7 @@ description: >-
 lede: >-
   Moza bases on Linux with their force feedback and settings, the steering wheel on them, and
   Moza pedals, handbrake and shifters, in one rig.
-card: { label: "Wheel base", art: [base.svg], driver: "hid-universal-pidff, in Linux from 6.15", tested: "R21 Ultra, CS Pro, CRP2, HBP, SGP" }
+card: { label: "Wheel base", art: [base.svg], driver: "hid-universal-pidff, in Linux from 6.15", tested: "R21 Ultra, CS Pro, CRP2, HBP, SGP, HGP" }
 ---
 
 ## Models

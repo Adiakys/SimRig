@@ -1099,7 +1099,8 @@ whose fake serial port decodes requests and answers like the real one, a fake SG
 HGP and an SGP moved on a base, and an SGP mapped on one, a handbrake pulled on one, and a fake
 rim answering on the base's port. Confirmed on real hardware: an R21 Ultra base (live inputs,
 rotation, force feedback test, settings), CRP2 pedals (live inputs), the HBP on its own USB (live
-inputs), the SGP on its own USB and on a base (live inputs, its buttons).
+inputs), the SGP on its own USB and on a base (live inputs, its buttons), the HGP on its own USB
+(live inputs, in games).
 
 ### 11.2 Logitech
 
