@@ -4,6 +4,8 @@ version = "0.1.0"
 api = 1
 exec = "simrig-plugin-logitech"
 driver = "driver/driver.toml"
+# Confirmed on real hardware; the app marks the other models as untested.
+tested = ["logitech/g29"]
 description = "Logitech wheels: G29, G27, G25, Driving Force, G920, G923 on the kernel's drivers (with new-lg4ff for more effects), G PRO and RS50 on the TrueForce driver, the oldest WingMan wheels."
 
 # The wheels of src/models.rs; a test keeps the two in step.

@@ -21,7 +21,8 @@
 - page: logitech-linux
   name: Logitech
   rows:
-    - { name: "G29, G923, G27, G25" }
+    - { name: "G29", tested: true }
+    - { name: "G923, G27, G25" }
     - { name: "G920 and G923 for Xbox" }
     - { name: "G PRO and RS50, with TrueForce" }
     - { name: "Driving Force GT and Pro, MOMO, WingMan" }
@@ -35,8 +36,10 @@
 - page: simagic-linux
   name: Simagic
   rows:
-    - { name: "Alpha, Alpha Mini, Alpha U" }
-    - { name: "EVO Sport, EVO, EVO Pro" }
+    - { name: "Alpha", tested: true }
+    - { name: "EVO Sport", tested: true }
+    - { name: "Alpha Mini, Alpha U" }
+    - { name: "EVO, EVO Pro" }
 - page: pxn-linux
   name: PXN
   rows:

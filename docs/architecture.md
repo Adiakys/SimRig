@@ -1133,7 +1133,8 @@ when the driver binds to that model (`72-simrig-logitech-settings.rules`).
 settings on the kernel's driver say it is needed). Switching the model presented to games
 makes the wheel reconnect with that model's id, which SimRig then shows until it is plugged in
 again. Tested end to end on a fake G29 (with and without new-lg4ff, with the input interface's
-controls), a fake G PRO and a fake WingMan Formula Force on iforce.
+controls), a fake G PRO and a fake WingMan Formula Force on iforce. Confirmed on real hardware:
+a G29 (live inputs, rotation, force feedback in games, pedals).
 
 ### 11.3 Thrustmaster
 
@@ -1237,7 +1238,9 @@ handbrakes on their own USB are not handled yet: their ids are not known.
 Another base of Simagic's own vendor id, given to the plugin by the user, gets a generic model;
 simagic-ff does not know it, so the reason says so instead of offering the driver. Alpha's
 vendor id is STMicroelectronics', shared with other devices: only its known id is taken.
-Tested end to end on a fake EVO Pro and fake Alphas with either firmware.
+Tested end to end on a fake EVO Pro and fake Alphas with either firmware. Confirmed on real
+hardware: an Alpha and an Alpha EVO Sport (live inputs, rotation, force feedback and its
+settings, in games).
 
 ## 12. Decisions
 
