@@ -2,7 +2,8 @@
 title: Logitech G29, G923, G920, G PRO and RS50 on Linux
 nav: Logitech
 order: 3
-status: untested
+status: partial
+tested: a G29 (live inputs, rotation, force feedback in games, pedals)
 summary: G29, G923, G920, G27, G25, Driving Force GT and Pro, MOMO, G PRO, RS50, WingMan
 description: >-
   Set up a Logitech G29, G923, G920, G27, G25, Driving Force GT, G PRO or RS50 on Linux:
@@ -11,7 +12,7 @@ description: >-
 lede: >-
   Every Logitech wheel from the WingMan to the RS50, with the right driver for each one and the
   settings it offers on Linux.
-card: { label: "Steering wheel", art: [wheel-round.svg], driver: "The kernel's, new-lg4ff, TrueForce", tested: "Not yet" }
+card: { label: "Steering wheel", art: [wheel-round.svg], driver: "The kernel's, new-lg4ff, TrueForce", tested: "G29" }
 ---
 
 ## Models

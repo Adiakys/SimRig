@@ -2,7 +2,8 @@
 title: Simagic Alpha and EVO wheel bases on Linux
 nav: Simagic
 order: 5
-status: untested
+status: partial
+tested: an Alpha and an Alpha EVO Sport (live inputs, rotation, force feedback and its settings, in games)
 summary: Wheel bases Alpha Mini, Alpha, Alpha U and the EVO series, with pedals on the base
 description: >-
   Use a Simagic Alpha, Alpha Mini, Alpha U, EVO Sport, EVO or EVO Pro wheel base on Linux with
@@ -10,7 +11,7 @@ description: >-
   need it.
 lede: >-
   Simagic direct drive bases on Linux, with their rotation, force feedback and base settings.
-card: { label: "Wheel base", art: [base.svg], driver: "simagic-ff, built with DKMS", tested: "Not yet" }
+card: { label: "Wheel base", art: [base.svg], driver: "simagic-ff, built with DKMS", tested: "Alpha, EVO Sport" }
 ---
 
 ## Models
