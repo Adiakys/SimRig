@@ -1,7 +1,8 @@
 #!/bin/sh
 # Installs SimRig's udev rules, the joystick clone of shifters with buttons only and, when the
-# kernel has no hid-universal-pidff (before 6.15), builds the bundled one with DKMS. Upgrades a version SimRig installed before; leaves the
-# kernel's module, or one installed by other means, alone.
+# kernel has no hid-universal-pidff (before 6.15), builds the bundled one with DKMS. Upgrades a
+# version SimRig installed before; leaves the kernel's module, or one installed by other means,
+# alone.
 set -eu
 . "$SIMRIG_DRIVER_DIR/hooks/common.sh"
 mkdir -p "$DATA"
@@ -14,17 +15,22 @@ fi
 
 udev_install "$RULES" < "$SIMRIG_DRIVER_DIR/udev/$RULES"
 touch "$DATA/rules"
-clone_install
+# The joystick clone, where systemd can run it: without it, shifters are left as they are.
+if command -v systemd-run >/dev/null && [ -x "$SIMRIG_DRIVER_DIR/bin/simrig-joystick-clone" ]; then
+    mkdir -p "$DATA/bin"
+    install -m 0755 "$SIMRIG_DRIVER_DIR/bin/simrig-joystick-clone" "$CLONE"
+    clone_rules | udev_install "$CLONE_RULES"
+fi
 
 set -- $(mod_state "$PACKAGE" "$MODULE" "$VERSION")
 case $1 in
 kernel)
-    rules_apply
+    udev_apply tty input
     echo "the kernel's hid-universal-pidff is used, with SimRig's access rules"
     exit 0
     ;;
 foreign)
-    rules_apply
+    udev_apply tty input
     echo "$2" > "$DATA/integration"
     echo "hid-universal-pidff $2 is installed, not by SimRig: it is used as it is, with SimRig's access rules"
     exit 0
@@ -38,11 +44,11 @@ case $rc in
 0)
     # The bases start again, as if replugged: the module just built takes them.
     usb_replug 346e $BASES
-    rules_apply
+    udev_apply tty input
     echo "hid-universal-pidff $VERSION installed"
     ;;
 3)
-    rules_apply
+    udev_apply tty input
     echo "hid-universal-pidff $VERSION installed: $(mod_key_message)"
     ;;
 *) exit 1 ;;

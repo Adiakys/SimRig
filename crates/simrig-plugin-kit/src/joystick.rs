@@ -6,8 +6,8 @@
 //!
 //! [`serve_clone`] gives a device with buttons only (an H-pattern shifter on its own USB) such a
 //! joystick: a clone with the device's name and ids, its buttons and a still axis. The device
-//! itself is grabbed, so games see each press once, through the clone. Drivers run it as the
-//! `simrig-joystick-clone` service, started by udev with the device; their rules also hide the
+//! itself is grabbed, so games see each press once, through the clone, while the app still reads
+//! its state. Drivers' udev rules run it (`simrig-joystick-clone`) with the device, and hide the
 //! device from games (`ID_INPUT_JOYSTICK` cleared).
 
 use std::io;
@@ -15,8 +15,8 @@ use std::path::Path;
 
 use evdev::uinput::VirtualDevice;
 use evdev::{
-    AbsInfo, AbsoluteAxisCode, AttributeSet, AttributeSetRef, Device, EventType, InputEvent,
-    InputId, KeyCode, UinputAbsSetup,
+    AbsInfo, AbsoluteAxisCode, AttributeSetRef, Device, EventType, InputEvent, InputId, KeyCode,
+    UinputAbsSetup,
 };
 
 /// The axis of every virtual joystick: udev counts it as a joystick axis.
@@ -42,30 +42,15 @@ pub fn create(
         .build()
 }
 
-/// Whether a device needs a clone to be seen by games: it has buttons and no absolute axis.
-pub fn needs_clone(device: &Device) -> bool {
-    let buttons = device
-        .supported_keys()
-        .is_some_and(|k| k.iter().next().is_some());
-    let axes = device
-        .supported_absolute_axes()
-        .is_some_and(|a| a.iter().next().is_some());
-    buttons && !axes
-}
-
-/// Serves the clone of the event node `path` until the device is unplugged. A device that
-/// needs none (see [`needs_clone`]) is left alone.
+/// Serves the clone of the event node `path` until the device is unplugged. A device with an
+/// axis, or without buttons, is left alone.
 pub fn serve_clone(path: &Path) -> io::Result<()> {
     let mut device = Device::open(path)?;
-    if !needs_clone(&device) {
+    let (Some(keys), None) = (device.supported_keys(), device.supported_absolute_axes()) else {
         return Ok(());
-    }
-    let keys: AttributeSet<KeyCode> = device
-        .supported_keys()
-        .map(|k| k.iter().collect())
-        .unwrap_or_default();
+    };
     let name = device.name().unwrap_or("Joystick").to_string();
-    let mut clone = create(&name, device.input_id(), &keys)?;
+    let mut clone = create(&name, device.input_id(), keys)?;
     device.grab()?;
     // What is held when it starts (a gear engaged) is held on the clone too.
     let held: Vec<InputEvent> = device
@@ -73,9 +58,7 @@ pub fn serve_clone(path: &Path) -> io::Result<()> {
         .iter()
         .map(|k| InputEvent::new(EventType::KEY.0, k.code(), 1))
         .collect();
-    if !held.is_empty() {
-        clone.emit(&held)?;
-    }
+    clone.emit(&held)?;
     loop {
         let events: Vec<InputEvent> = match device.fetch_events() {
             Ok(events) => events
@@ -84,16 +67,14 @@ pub fn serve_clone(path: &Path) -> io::Result<()> {
             Err(e) if e.raw_os_error() == Some(ENODEV) => return Ok(()),
             Err(e) => return Err(e),
         };
-        if !events.is_empty() {
-            clone.emit(&events)?;
-        }
+        clone.emit(&events)?;
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use evdev::BusType;
+    use evdev::{AttributeSet, BusType};
     use std::path::PathBuf;
     use std::time::Duration;
 
@@ -150,7 +131,6 @@ mod tests {
             .build()
             .unwrap();
         let shifter_node = node(&mut shifter);
-        assert!(needs_clone(&Device::open(&shifter_node).unwrap()));
 
         let served = shifter_node.clone();
         std::thread::spawn(move || serve_clone(&served));
@@ -166,7 +146,7 @@ mod tests {
             std::thread::sleep(Duration::from_millis(50));
         }
         let (clone_node, mut clone) = clone.expect("no clone");
-        assert!(!needs_clone(&clone), "the clone has the axis");
+        assert!(clone.supported_absolute_axes().unwrap().contains(AXIS));
         assert_eq!(clone.input_id().vendor(), 0x346e);
         let props = udev_properties(&clone_node);
         assert!(props.contains("ID_INPUT_JOYSTICK=1"), "{props}");

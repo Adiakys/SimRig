@@ -683,11 +683,11 @@ So that drivers do not reinvent the same things, the SDK offers ready-made hooks
 | `dkms` | copies sources to `/usr/src`, `dkms add/build/install`, Secure Boot signing (DKMS MOK key), `modprobe`, blacklists conflicting modules |
 | `udev` | installs udev rules (`uaccess` permissions, bound to `bind`) and runs `udevadm trigger` |
 | `hid-bpf` | installs an HID-BPF program the kernel loads on plug-in (`udev-hid-bpf`) |
-| `service` | installs a program shipped inside the driver and its systemd unit, which udev starts when the device is plugged in and which stops when it is unplugged |
+| `systemd-device-unit` | installs a service started when the device is plugged in and stopped when unplugged |
 | `udev-attr-settings` | persists sysfs attributes via a generated udev rule (`ATTR{range}="900"`) |
 
 Recipes are POSIX shell libraries in `crates/simrig-driver/recipes` (`dkms.sh`, `module.sh`,
-`secureboot.sh`, `udev.sh`, `service.sh`, `prereq.sh`, `status.sh`). A driver keeps copies of the ones it uses
+`secureboot.sh`, `udev.sh`, `prereq.sh`, `status.sh`). A driver keeps copies of the ones it uses
 in its own `recipes/` directory and sources them from its hooks, so it keeps working, and can be
 removed, after the app is gone; a test checks that the copies match the originals. The recipes
 run for real in tests against stub system commands (`simrig_driver::testing`, which drivers'
@@ -1030,13 +1030,12 @@ with DKMS (the `module.sh` recipe), making the bases already plugged in start ag
 or one installed by other means, is used as it is.
 
 Shifters with buttons only (the HGP, and the SGP, on their own USB) are listed by no game that
-needs an axis, through Proton above all. So the driver also installs, when systemd is there, a
-joystick clone service (`simrig-joystick-clone`, from `simrig_plugin_kit::joystick`, with the
-`service` recipe): udev starts it with such a shifter (`72-simrig-moza-clone.rules`: Moza
-vendor, HGP or SGP in the name, no absolute axis), it grabs the shifter and repeats its buttons
-on a clone with the same name and ids plus a still `ABS_RX`, and the rules hide the shifter from
-games. The app still reads the shifter itself: a grab stops its events, not the state ioctls.
-Boxflat does the same with its "detection fix". Without the service nothing is hidden.
+needs an axis, through Proton above all. Where systemd is there, the driver also installs
+`simrig-joystick-clone` (`simrig_plugin_kit::joystick`) and a rule, `72-simrig-moza-clone.rules`
+(Moza vendor, HGP or SGP in the name, no absolute axis), that runs it through `systemd-run` and
+hides the shifter from games. It grabs the shifter and repeats its buttons on a clone with the
+same name and ids plus a still `ABS_RX`; the app still reads the shifter itself, since a grab
+stops its events, not the state ioctls. Boxflat does the same with its "detection fix".
 
 **The adapter** claims every device of the vendor (Moza does not publish its product ids) and
 tells them apart by USB product name, like Boxflat: bases, SR-P/CRP pedal sets, the HBP

@@ -1,7 +1,7 @@
 //! A sandbox to run a driver's hooks for real in tests: stub system commands (dkms, modprobe,
-//! modinfo, mokutil, udevadm, systemctl, uname, id, make, gcc) that log their calls and keep a little
-//! state, and a fake root (`/sys`, `/etc`, `/usr/src`…) through `SIMRIG_TEST_ROOT`. No root,
-//! nothing touched outside a temporary directory.
+//! modinfo, mokutil, udevadm, systemctl, systemd-run, uname, id, make, gcc) that log their calls
+//! and keep a little state, and a fake root (`/sys`, `/etc`, `/usr/src`…) through
+//! `SIMRIG_TEST_ROOT`. No root, nothing touched outside a temporary directory.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -128,6 +128,7 @@ impl Sandbox {
             ("mokutil", MOKUTIL),
             ("udevadm", LOGGER),
             ("systemctl", LOGGER),
+            ("systemd-run", LOGGER),
             ("uname", uname.as_str()),
             ("id", id.as_str()),
             // Present, so the prerequisites are met.

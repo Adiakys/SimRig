@@ -24,7 +24,7 @@ install)
     for b in simrig-helper simrig-plugin-generic-usb simrig-generic-usb-service; do
         [ -x "$bin/$b" ] || { echo "$bin/$b missing: run cargo build --release first" >&2; exit 1; }
     done
-    brand_check "$root" "$bin"
+    brand_check "$root"
     install -D -o root -g root -m 0755 "$bin/simrig-helper" "$helper"
     install -D -o root -g root -m 0644 "$root/packaging/polkit/org.simrig.helper.policy" "$policy"
 

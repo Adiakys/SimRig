@@ -3,7 +3,7 @@
 //! - [`device`]: one device a kernel driver handles, with its inputs and pedal mapping;
 //! - [`input`]: the event node, read on request (axes, buttons), and the force feedback test;
 //! - [`joystick`]: virtual joysticks games recognise, and the clone of a device with buttons
-//!   only (the `simrig-joystick-clone` service drivers run);
+//!   only (`simrig-joystick-clone`, run by drivers);
 //! - [`sysfs`]: the HID device a driver is bound to, and its attributes;
 //! - [`settings`]: settings that are sysfs attributes, as parameters;
 //! - [`pedals`]: which axis is which pedal, learned by a guided procedure, and pedals as a

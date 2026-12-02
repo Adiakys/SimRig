@@ -28,18 +28,9 @@ source_parts() {
     esac
 }
 
-# brand_check ROOT [BIN]: every bundled source is checked out (and, with BIN, every driver
-# program is built).
+# brand_check ROOT: every bundled source is checked out.
 brand_check() {
     for brand in $BRANDS; do
-        if [ -n "${2:-}" ]; then
-            for b in $(brand_bins "$brand"); do
-                [ -x "$2/$b" ] || {
-                    echo "$2/$b missing: run cargo build --release" >&2
-                    return 1
-                }
-            done
-        fi
         for source in $(brand_sources "$brand"); do
             dir="$1/plugins/$brand/driver/$source"
             [ -n "$(ls -A "$dir" 2>/dev/null)" ] || {

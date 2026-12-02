@@ -6,7 +6,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
-# Run by drivers' services: see src/joystick.rs.
+# Run by drivers' udev rules: see src/joystick.rs.
 [[bin]]
 name = "simrig-joystick-clone"
 path = "src/bin/joystick_clone.rs"

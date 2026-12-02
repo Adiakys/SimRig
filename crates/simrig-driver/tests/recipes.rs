@@ -21,18 +21,10 @@ impl Sandbox {
 
     /// Runs `script` with the recipes sourced; returns (success, stdout, stderr).
     fn run(&self, script: &str) -> (bool, String, String) {
-        let sources: String = [
-            "prereq",
-            "status",
-            "dkms",
-            "secureboot",
-            "udev",
-            "service",
-            "module",
-        ]
-        .iter()
-        .map(|r| format!(". {RECIPES}/{r}.sh\n"))
-        .collect();
+        let sources: String = ["prereq", "status", "dkms", "secureboot", "udev", "module"]
+            .iter()
+            .map(|r| format!(". {RECIPES}/{r}.sh\n"))
+            .collect();
         self.0.shell(&format!("{sources}{script}"))
     }
 
@@ -176,31 +168,6 @@ fn prerequisites_and_status_line() {
     assert!(status.installed && status.provided_by_system);
     assert_eq!(status.version, None);
     assert_eq!(status.message.as_deref(), Some("Needs \"a\" restart"));
-}
-
-#[test]
-fn service_units_are_installed_and_removed() {
-    let sb = Sandbox::new("service");
-    let (ok, _, err) = sb.run("service_unit_install simrig-x@.service <<UNIT\n[Service]\nUNIT\n");
-    assert!(ok, "{err}");
-    let unit = "etc/systemd/system/simrig-x@.service";
-    assert_eq!(sb.read(unit), "[Service]\n");
-    assert!(sb.log().contains("systemctl daemon-reload"), "{}", sb.log());
-
-    let (ok, _, err) = sb.run("service_unit_remove simrig-x@.service simrig-y.service");
-    assert!(ok, "{err}");
-    assert!(!sb.file(unit).exists());
-    let log = sb.log();
-    assert!(log.contains("systemctl stop simrig-x@*.service"), "{log}");
-    assert!(log.contains("systemctl stop simrig-y.service"), "{log}");
-}
-
-#[test]
-fn a_service_program_missing_from_the_driver_is_reported() {
-    let sb = Sandbox::new("service-bin");
-    let (ok, _, err) = sb.run("SIMRIG_DRIVER_DIR=/nowhere service_bin_install simrig-x /tmp/x");
-    assert!(!ok);
-    assert!(err.contains("simrig-x is missing from the driver"), "{err}");
 }
 
 /// Drivers keep copies of the recipes they use (they must work after the app is gone): the

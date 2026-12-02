@@ -1,5 +1,5 @@
-//! `simrig-joystick-clone <event node>`: a driver's service, started by udev for a device with
-//! buttons only and stopped when it is unplugged. It serves the device's clone with a still
+//! `simrig-joystick-clone <event node>`: run by a driver's udev rule (through systemd-run) for a
+//! device with buttons only, until it is unplugged. It serves the device's clone with a still
 //! axis, which games see as a joystick (see `simrig_plugin_kit::joystick`).
 
 use std::path::Path;

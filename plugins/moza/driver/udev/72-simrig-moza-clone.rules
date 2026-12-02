@@ -1,5 +1,0 @@
-# Installed by SimRig with its joystick clone service: shifters with buttons only (the HGP, the
-# SGP on their own USB). Many games, through Proton above all, list no controller without an
-# axis, so while such a shifter is plugged in a clone with a still axis takes its place
-# (simrig-joystick-clone), and the shifter itself is hidden from games.
-SUBSYSTEM=="input", KERNEL=="event*", ATTRS{id/vendor}=="346e", ATTRS{name}=="*HGP*|*SGP*", ATTRS{capabilities/abs}=="0", ENV{ID_INPUT_JOYSTICK}="", TAG+="systemd", ENV{SYSTEMD_WANTS}+="simrig-moza-clone@%k.service"

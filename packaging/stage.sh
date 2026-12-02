@@ -21,7 +21,7 @@ done
 for brand in $BRANDS; do
     [ -x "$bin/simrig-plugin-$brand" ] || { echo "$bin/simrig-plugin-$brand missing: run cargo build --release" >&2; exit 1; }
 done
-brand_check "$root" "$bin"
+brand_check "$root"
 
 rm -rf "$dest"
 install -D -m 0755 "$bin/simrig" "$dest/usr/bin/simrig"

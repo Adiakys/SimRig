@@ -1,16 +1,16 @@
 # Shared by the hooks of the Generic USB driver (sourced, not run).
 #
-# As root (system plugins, through simrig-helper) the driver installs two systemd units (the
-# second serves devices the kernel's HID driver rejects, without hidraw, straight from USB) and
-# udev rules. Without root (development plugins) it only keeps setups in its data directory: the
+# As root (system plugins, through simrig-helper) the driver installs a systemd unit and udev
+# rules. Without root (development plugins) it only keeps setups in its data directory: the
 # service can then be started by hand.
 
 # SIMRIG_TEST_ROOT: a fake root, for tests.
 RULES="${SIMRIG_TEST_ROOT:-}/etc/udev/rules.d/69-simrig-generic-usb.rules"
+UNIT="${SIMRIG_TEST_ROOT:-}/etc/systemd/system/simrig-generic-usb@.service"
+# Devices the kernel's HID driver rejects (no hidraw) are served straight from USB.
+RAW_UNIT="${SIMRIG_TEST_ROOT:-}/etc/systemd/system/simrig-generic-usb-raw@.service"
 DATA="$SIMRIG_DRIVER_DATA"
 SERVICE="$DATA/bin/simrig-generic-usb-service"
-
-. "$SIMRIG_DRIVER_DIR/recipes/service.sh"
 
 system_mode() {
     [ "$(id -u)" = 0 ]
