@@ -4,10 +4,11 @@
 use std::fs;
 use std::path::Path;
 
-use simrig_driver::testing::{KERNEL, Sandbox};
+use simrig_driver::testing::{KERNEL, Sandbox, driver_copy};
 
 const DRIVER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/driver");
 const RULES: &str = "etc/udev/rules.d/71-simrig-moza.rules";
+const CLONE_RULES: &str = "etc/udev/rules.d/72-simrig-moza-clone.rules";
 
 fn sandbox(name: &str, root_user: bool) -> Sandbox {
     Sandbox::new(Path::new(DRIVER), "moza", name, root_user)
@@ -125,4 +126,71 @@ fn contract_version_is_the_bundled_one() {
     let contract =
         simrig_driver::DriverContract::load(&Path::new(DRIVER).join("driver.toml")).unwrap();
     assert_eq!(contract.version, version());
+}
+
+/// An input device of the fake `/sys`, as `/sys/class/input/<event>` shows it.
+fn input(sb: &Sandbox, event: &str, name: &str, abs: &str) {
+    let dir = format!("sys/class/input/{event}/device");
+    sb.write(&format!("{dir}/id/vendor"), "346e\n");
+    sb.write(&format!("{dir}/name"), &format!("{name}\n"));
+    sb.write(&format!("{dir}/capabilities/abs"), &format!("{abs}\n"));
+}
+
+/// Shifters with buttons only get a joystick clone games list: its program ships inside the
+/// driver, and starts for the shifters already plugged in.
+#[test]
+fn shifters_with_buttons_only_get_a_joystick_clone() {
+    let driver = driver_copy(Path::new(DRIVER), "moza-clone", &["simrig-joystick-clone"]);
+    let sb = Sandbox::new(&driver, "moza", "clone", true);
+    sb.module("hid-universal-pidff", "", true);
+    input(&sb, "event7", "Gudsen HGP Shifter", "0");
+    input(&sb, "event3", "Gudsen MOZA R9 Base", "30003");
+
+    sb.install();
+    assert!(sb.data.join("bin/simrig-joystick-clone").is_file());
+    let unit = sb.read("etc/systemd/system/simrig-moza-clone@.service");
+    assert!(
+        unit.contains("simrig-joystick-clone /dev/input/%I"),
+        "{unit}"
+    );
+    let rules = sb.read(CLONE_RULES);
+    assert!(
+        rules.contains(r#"ATTRS{capabilities/abs}=="0", ENV{ID_INPUT_JOYSTICK}="""#)
+            && rules.contains("simrig-moza-clone@%k.service"),
+        "{rules}"
+    );
+    let log = sb.log();
+    assert!(
+        log.contains("systemctl start --no-block simrig-moza-clone@event7.service"),
+        "{log}"
+    );
+    assert!(!log.contains("simrig-moza-clone@event3"), "{log}");
+
+    let (ok, _, err) = sb.hook("uninstall");
+    assert!(ok, "{err}");
+    assert!(
+        !sb.file("etc/systemd/system/simrig-moza-clone@.service")
+            .exists()
+    );
+    assert!(!sb.file(CLONE_RULES).exists());
+    assert!(!sb.data.join("bin/simrig-joystick-clone").exists());
+    assert!(
+        sb.log()
+            .contains("systemctl stop simrig-moza-clone@*.service"),
+        "{}",
+        sb.log()
+    );
+}
+
+/// Without the clone's program the shifters stay as they are: visible to the games that list
+/// them, never hidden with nothing in their place.
+#[test]
+fn without_the_clone_shifters_are_not_hidden() {
+    let sb = sandbox("no-clone", true);
+    sb.module("hid-universal-pidff", "", true);
+    let (ok, _, err) = sb.hook("install");
+    assert!(ok, "{err}");
+    assert!(err.contains("missing from the driver"), "{err}");
+    assert!(sb.file(RULES).exists());
+    assert!(!sb.file(CLONE_RULES).exists());
 }

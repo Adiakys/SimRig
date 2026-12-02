@@ -90,6 +90,7 @@ jobs:
           test -x /usr/lib/simrig/plugins/generic-usb/driver/bin/simrig-generic-usb-service
           test -f /usr/lib/simrig/plugins/fanatec/driver/hid-fanatecff/Kbuild
           test -f /usr/lib/simrig/plugins/moza/driver/universal-pidff/Kbuild
+          test -x /usr/lib/simrig/plugins/moza/driver/bin/simrig-joystick-clone
           test -f /usr/lib/simrig/plugins/logitech/driver/new-lg4ff/Kbuild
           test -f /usr/lib/simrig/plugins/logitech/driver/logitech-trueforce/mainline/dkms.conf
           test ! -e /usr/lib/simrig/plugins/logitech/driver/logitech-trueforce/tools

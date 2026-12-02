@@ -12,6 +12,7 @@ files outside their own directory. A test checks that the copies match these ori
 | `udev.sh` | `udev_install`, `udev_remove`, `udev_apply` |
 | `prereq.sh` | `missing_commands`, `kernel_headers_present` |
 | `status.sh` | `status_json`, the line a `status` hook prints |
+| `service.sh` | `service_available`, `service_bin_install`, `service_unit_install`, `service_unit_remove`: a program shipped in the driver's `bin/`, run by a systemd unit udev starts with a device |
 
 They run as root from `install` and `uninstall` hooks (the helper gives them a clean
 environment), except `status.sh` and the read-only checks, which also work as the user. Tests
