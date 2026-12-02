@@ -4812,6 +4812,7 @@ dependencies = [
  "simrig-driver",
  "simrig-host",
  "simrig-model",
+ "simrig-plugin-kit",
  "simrig-plugin-sdk",
  "toml 0.8.23",
 ]

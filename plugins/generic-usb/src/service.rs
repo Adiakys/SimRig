@@ -9,24 +9,16 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use evdev::uinput::VirtualDevice;
-use evdev::{
-    AbsInfo, AbsoluteAxisCode, AttributeSet, BusType, EventType, InputEvent, InputId, KeyCode,
-    UinputAbsSetup,
-};
+use evdev::{AttributeSet, BusType, EventType, InputEvent, InputId, KeyCode};
+use simrig_plugin_kit::joystick::{self, AXIS, AXIS_MAX};
 
 use crate::adapter::joystick_name;
 use crate::config::{DeviceConfig, Setup};
 use crate::decode::State;
 use crate::hid;
 
-/// Full scale of the handbrake axis.
-///
-/// The axis is `ABS_RX`: udev counts it as a joystick axis (it does not count `ABS_X` alone),
-/// so a one-button handbrake is still classified as a joystick and games can open it.
-pub const AXIS_MAX: i32 = 65_535;
-const AXIS: AbsoluteAxisCode = AbsoluteAxisCode::ABS_RX;
-
-/// What the virtual joystick shows for a state: its buttons, and its axis for handbrakes.
+/// What the virtual joystick shows for a state: its buttons, and where a handbrake puts its axis
+/// (on shifters the axis stays still).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Output {
     pub buttons: Vec<bool>,
@@ -69,21 +61,12 @@ fn create(config: &DeviceConfig) -> std::io::Result<VirtualDevice> {
     for i in 0..shape.buttons.len().max(1) {
         keys.insert(button(i));
     }
-    let name = joystick_name(config);
-    let mut builder = VirtualDevice::builder()?
-        .name(&name)
-        .input_id(InputId::new(
-            BusType::BUS_VIRTUAL,
-            config.vid,
-            config.pid,
-            1,
-        ))
-        .with_keys(&keys)?;
-    if shape.axis.is_some() {
-        let axis = UinputAbsSetup::new(AXIS, AbsInfo::new(0, 0, AXIS_MAX, 0, 0, 0));
-        builder = builder.with_absolute_axis(&axis)?;
-    }
-    builder.build()
+    // Shifters too have the axis, still: games list no joystick without one.
+    joystick::create(
+        &joystick_name(config),
+        InputId::new(BusType::BUS_VIRTUAL, config.vid, config.pid, 1),
+        &keys,
+    )
 }
 
 fn emit(device: &mut VirtualDevice, old: &Output, new: &Output) -> std::io::Result<()> {
@@ -302,11 +285,15 @@ mod tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
-        if props.contains("ID_INPUT_JOYSTICK=1") {
-            Ok(())
-        } else {
-            Err(props)
+        if !props.contains("ID_INPUT_JOYSTICK=1") {
+            return Err(props);
         }
+        // Shifters too have the axis: games list no joystick without one.
+        let axes = evdev::Device::open(&node)
+            .map_err(|e| e.to_string())?
+            .supported_absolute_axes()
+            .is_some_and(|a| a.contains(AXIS));
+        if axes { Ok(()) } else { Err("no axis".into()) }
     }
 
     /// Needs write access to /dev/uinput: `cargo test -p simrig-plugin-generic-usb -- --ignored`.

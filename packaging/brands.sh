@@ -13,6 +13,13 @@ brand_sources() {
     esac
 }
 
+# The programs a brand's driver runs, built with the workspace and shipped in its driver's bin/.
+brand_bins() {
+    case $1 in
+    moza) echo simrig-joystick-clone ;;
+    esac
+}
+
 # The parts of a source that are shipped, when not all of it: the TrueForce repository also
 # holds desktop apps, Windows tools and documentation; only the kernel module is needed.
 source_parts() {
@@ -35,7 +42,7 @@ brand_check() {
 }
 
 # brand_install ROOT BIN DEST BRAND: the plugin's manifest, adapter and driver (with its
-# sources, without VCS files) into DEST/BRAND.
+# sources, without VCS files, and its programs) into DEST/BRAND.
 brand_install() {
     target="$3/$4"
     install -d -m 0755 "$target"
@@ -59,6 +66,10 @@ brand_install() {
         (cd "$1/plugins/$4" && tar cf - --exclude=.git --exclude=.github $partial) |
             (cd "$target" && tar xf -)
     fi
+    # Inside the driver: its hooks run from the copy SimRig keeps when it installs it.
+    for b in $(brand_bins "$4"); do
+        install -D -m 0755 "$2/$b" "$target/driver/bin/$b"
+    done
 }
 
 # brand_licenses ROOT DOC: the license of every bundled source, as DOC/LICENSE.<source>.

@@ -1,7 +1,7 @@
 //! A sandbox to run a driver's hooks for real in tests: stub system commands (dkms, modprobe,
-//! modinfo, mokutil, udevadm, uname, id, make, gcc) that log their calls and keep a little
-//! state, and a fake root (`/sys`, `/etc`, `/usr/src`…) through `SIMRIG_TEST_ROOT`. No root,
-//! nothing touched outside a temporary directory.
+//! modinfo, mokutil, udevadm, systemctl, systemd-run, uname, id, make, gcc) that log their calls
+//! and keep a little state, and a fake root (`/sys`, `/etc`, `/usr/src`…) through
+//! `SIMRIG_TEST_ROOT`. No root, nothing touched outside a temporary directory.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -75,6 +75,33 @@ esac
 
 const LOGGER: &str = "#!/bin/sh\necho \"$(basename \"$0\") $*\" >> \"$SIMRIG_TEST_ROOT/log\"\n";
 
+/// A copy of the driver in `driver`, as the helper keeps it when it installs it, with the
+/// programs `bins` in its `bin/` (stub scripts): a driver's own programs are built apart and put
+/// inside it by the packages.
+pub fn driver_copy(driver: &Path, name: &str, bins: &[&str]) -> PathBuf {
+    fn copy_dir(from: &Path, to: &Path) {
+        fs::create_dir_all(to).unwrap();
+        for entry in fs::read_dir(from).unwrap().flatten() {
+            let target = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_dir(&entry.path(), &target);
+            } else {
+                fs::copy(entry.path(), &target).unwrap();
+            }
+        }
+    }
+    let dir = std::env::temp_dir().join(format!("simrig-driver-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    copy_dir(driver, &dir);
+    for bin in bins {
+        let path = dir.join("bin").join(bin);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "#!/bin/sh\n").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    dir
+}
+
 pub struct Sandbox {
     pub root: PathBuf,
     /// The driver's data directory (`SIMRIG_DRIVER_DATA`).
@@ -100,6 +127,8 @@ impl Sandbox {
             ("modinfo", MODINFO),
             ("mokutil", MOKUTIL),
             ("udevadm", LOGGER),
+            ("systemctl", LOGGER),
+            ("systemd-run", LOGGER),
             ("uname", uname.as_str()),
             ("id", id.as_str()),
             // Present, so the prerequisites are met.

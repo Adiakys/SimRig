@@ -610,7 +610,7 @@ shifter (H-pattern or sequential) or a handbrake, whatever its HID descriptor sa
 |---|---|
 | Setup procedure (adapter) | asks what the device becomes, learns its rest position (bits that move by themselves are noise and never count), then detects each gear, or the handbrake's travel, while the user moves it: a position is taken once it holds still. A gear is a *signature* (bytes and bits that differ from rest); a handbrake is a little-endian 8/16-bit axis, or a switch. |
 | Setup file | one TOML per device in the driver's data directory (`devices/<vid>-<pid>[-serial].toml`), written by the privileged `save-device` operation; read by both the adapter and the service, so the app and the games always agree. |
-| Driver | a small service (`simrig-generic-usb-service`), started by udev with each set-up device (`systemd` template unit `simrig-generic-usb@hidrawN`) and stopped when it is unplugged. It reads `hidraw` and drives a virtual joystick through `uinput`: one button per gear (and reverse), up/down, or the handbrake as an axis (`ABS_RX`) plus a button. The raw device is hidden from games (udev clears `ID_INPUT_JOYSTICK`), so they see only the joystick. Devices the kernel's HID driver rejects (a broken report descriptor: no `hidraw`) are read straight from their USB interrupt endpoint instead (`nusb`, pure Rust), by a second template unit `simrig-generic-usb-raw@<usb device>`; since reading claims the interface for one reader, the service relays the reports to the app (`/run/simrig-generic-usb/<device>.report`), which reads the device itself only while setting it up. |
+| Driver | a small service (`simrig-generic-usb-service`), started by udev with each set-up device (`systemd` template unit `simrig-generic-usb@hidrawN`) and stopped when it is unplugged. It reads `hidraw` and drives a virtual joystick through `uinput`: one button per gear (and reverse), up/down, or the handbrake as an axis (`ABS_RX`) plus a button. Shifters have the axis too, still: many games list no joystick without one (`simrig_plugin_kit::joystick`). The raw device is hidden from games (udev clears `ID_INPUT_JOYSTICK`), so they see only the joystick. Devices the kernel's HID driver rejects (a broken report descriptor: no `hidraw`) are read straight from their USB interrupt endpoint instead (`nusb`, pure Rust), by a second template unit `simrig-generic-usb-raw@<usb device>`; since reading claims the interface for one reader, the service relays the reports to the app (`/run/simrig-generic-usb/<device>.report`), which reads the device itself only while setting it up. |
 | udev rules | generated from the setups: read access (`uaccess`) to the device's `hidraw`, or its USB device when it has no `hidraw`, while it is being set up and once set up, the service, and the raw device hidden. |
 | Components | the adapter decodes the same raw reports with the same setup, so the gear and the handbrake move live in the app; calibration, dead zone, curve and mode change at once in the app and reach games when saved. |
 | Forget | a device procedure (and a component one) that deletes the setup through the privileged `forget-device` operation: the service stops serving it and its components go away. |
@@ -1028,6 +1028,14 @@ user, the port hidden from ModemManager) and, only when the kernel has no
 `hid-universal-pidff`, builds the bundled [universal-pidff](https://github.com/JacKeTUs/universal-pidff)
 with DKMS (the `module.sh` recipe), making the bases already plugged in start again with it. The kernel's module,
 or one installed by other means, is used as it is.
+
+Shifters with buttons only (the HGP, and the SGP, on their own USB) are listed by no game that
+needs an axis, through Proton above all. Where systemd is there, the driver also installs
+`simrig-joystick-clone` (`simrig_plugin_kit::joystick`) and a rule, `72-simrig-moza-clone.rules`
+(Moza vendor, HGP or SGP in the name, no absolute axis), that runs it through `systemd-run` and
+hides the shifter from games. It grabs the shifter and repeats its buttons on a clone with the
+same name and ids plus a still `ABS_RX`; the app still reads the shifter itself, since a grab
+stops its events, not the state ioctls. Boxflat does the same with its "detection fix".
 
 **The adapter** claims every device of the vendor (Moza does not publish its product ids) and
 tells them apart by USB product name, like Boxflat: bases, SR-P/CRP pedal sets, the HBP

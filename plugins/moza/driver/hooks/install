@@ -1,7 +1,8 @@
 #!/bin/sh
-# Installs SimRig's udev rules and, when the kernel has no hid-universal-pidff (before 6.15),
-# builds the bundled one with DKMS. Upgrades a version SimRig installed before; leaves the
-# kernel's module, or one installed by other means, alone.
+# Installs SimRig's udev rules, the joystick clone of shifters with buttons only and, when the
+# kernel has no hid-universal-pidff (before 6.15), builds the bundled one with DKMS. Upgrades a
+# version SimRig installed before; leaves the kernel's module, or one installed by other means,
+# alone.
 set -eu
 . "$SIMRIG_DRIVER_DIR/hooks/common.sh"
 mkdir -p "$DATA"
@@ -14,6 +15,12 @@ fi
 
 udev_install "$RULES" < "$SIMRIG_DRIVER_DIR/udev/$RULES"
 touch "$DATA/rules"
+# The joystick clone, where systemd can run it: without it, shifters are left as they are.
+if command -v systemd-run >/dev/null && [ -x "$SIMRIG_DRIVER_DIR/bin/simrig-joystick-clone" ]; then
+    mkdir -p "$DATA/bin"
+    install -m 0755 "$SIMRIG_DRIVER_DIR/bin/simrig-joystick-clone" "$CLONE"
+    clone_rules | udev_install "$CLONE_RULES"
+fi
 
 set -- $(mod_state "$PACKAGE" "$MODULE" "$VERSION")
 case $1 in
