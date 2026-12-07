@@ -33,9 +33,10 @@ fn clean_install_and_uninstall() {
     let sb = sandbox("clean", true);
     let v = version();
     assert!(!sb.status().installed);
-    // A T300 RS already plugged in, on hid-generic.
+    // A T300 RS already plugged in, on hid-generic, started up by the kernel's hid-thrustmaster.
     sb.plug(0x044f, 0xb66e, Some("hid-generic"));
     sb.hid_driver("tmff2");
+    fs::create_dir_all(sb.file("sys/module/hid_thrustmaster")).unwrap();
 
     sb.install();
     assert!(
@@ -56,7 +57,11 @@ fn clean_install_and_uninstall() {
     // hid-tminit starts the wheels in place of the kernel's module.
     assert!(sb.read(CONF).contains("blacklist hid_thrustmaster"));
     let log = sb.log();
-    assert!(log.contains("modprobe -r hid_thrustmaster"), "{log}");
+    // hid-tminit registers under the kernel module's name: it cannot load beside it.
+    let unloaded = log.find("modprobe -r hid_thrustmaster").expect(&log);
+    let loaded = log.find("modprobe hid_tminit_new").expect(&log);
+    assert!(unloaded < loaded, "{log}");
+    assert!(!sb.file("sys/module/hid_thrustmaster").exists());
     for module in ["hid_tminit_new", "usb_tminit_new", "hid_tmff_new"] {
         assert!(
             sb.file(&format!("sys/module/{module}")).is_dir(),
