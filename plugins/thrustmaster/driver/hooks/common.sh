@@ -63,7 +63,10 @@ t150_ensure() {
 # Writes SimRig's modprobe configuration: the kernel's hid-thrustmaster blacklisted when
 # SimRig's hid-tmff2 is installed, and the settings saved as module options.
 write_conf() {
-    options=$(tr '\n' ' ' < "$DATA/settings" 2>/dev/null | sed 's/ *$//' || true)
+    options=
+    if [ -f "$DATA/settings" ]; then
+        options=$(tr '\n' ' ' < "$DATA/settings" | sed 's/ *$//')
+    fi
     mkdir -p "$ROOT/etc/modprobe.d"
     {
         echo "# Written by SimRig: the Thrustmaster driver's configuration."

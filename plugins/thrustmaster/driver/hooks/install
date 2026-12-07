@@ -21,10 +21,12 @@ if other=$(mod_foreign "$PACKAGE" "$MODULE"); then
     echo "hid-tmff2 $other is installed, not by SimRig: it is used as it is, with SimRig's access rules"
 else
     mod_prerequisites
-    mod_build "$PACKAGE" "$VERSION" "$SOURCE" dkms/dkms.conf $INIT_MODULES "$MODULE" || rc=$?
-    # hid-tminit's modules start the wheels from now on.
-    write_conf
+    # hid-tminit's modules start the wheels from now on. They register under the same name as
+    # the kernel's hid-thrustmaster, which loaded when a wheel was plugged in: it goes first, or
+    # they cannot load.
     modprobe -r hid_thrustmaster 2>/dev/null || true
+    mod_build "$PACKAGE" "$VERSION" "$SOURCE" dkms/dkms.conf $INIT_MODULES "$MODULE" || rc=$?
+    write_conf
     case $rc in
     0)
         # Wheels start again, as if replugged: hid-tminit starts them up and hid-tmff2 takes
