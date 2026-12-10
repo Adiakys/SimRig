@@ -97,6 +97,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3.5" date="2026-12-10">
+      <url type="details">https://github.com/Adiakys/SimRig/releases/tag/v0.3.5</url>
+      <description>
+        <p>Shifters in more games, and the Thrustmaster driver installs again.</p>
+        <ul>
+          <li>Moza HGP and SGP, and shifters set up with Generic USB, show up in games that skip controllers without an axis</li>
+          <li>Thrustmaster: the driver installs with a wheel already plugged in</li>
+          <li>PXN and standard force feedback: pedals or a handbrake on their own USB are no longer taken for a wheel base</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.4" date="2026-11-29">
       <url type="details">https://github.com/Adiakys/SimRig/releases/tag/v0.3.4</url>
       <description>
