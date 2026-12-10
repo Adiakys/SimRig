@@ -4,6 +4,8 @@ version = "0.1.0"
 api = 1
 exec = "simrig-plugin-thrustmaster"
 driver = "driver/driver.toml"
+# Confirmed on real hardware; the app marks the other models as untested.
+tested = ["thrustmaster/t300rs"]
 description = "Thrustmaster wheels: T300 RS, T248, T128, TX, TS-PC, TS-XW, T-GT II on the open source hid-tmff2 driver, T150 and TMX on hid-t150, T500 RS and T80 (inputs only)."
 
 # The wheels of src/models.rs; a test keeps them in step with hid-tmff2, hid-t150 and hid-tminit.

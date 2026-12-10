@@ -2,7 +2,8 @@
 title: Thrustmaster T300 RS, T248, TX, T150 and TMX on Linux
 nav: Thrustmaster
 order: 4
-status: untested
+status: partial
+tested: a T300 RS (driver install, settings)
 summary: T300 RS, T-GT II, T248, T128, TX, TS-PC Racer, TS-XW, T150, TMX, T500 RS, T80
 description: >-
   Force feedback for a Thrustmaster T300 RS, T-GT II, T248, T128, TX, TS-PC Racer, TS-XW, T150
@@ -10,7 +11,7 @@ description: >-
 lede: >-
   Thrustmaster wheels need a driver of their own on Linux for force feedback. SimRig installs the
   right one and sets rotation and force feedback.
-card: { label: "Steering wheel", art: [wheel-gt.svg], driver: "hid-tmff2 or hid-t150, built with DKMS", tested: "Not yet" }
+card: { label: "Steering wheel", art: [wheel-gt.svg], driver: "hid-tmff2 or hid-t150, built with DKMS", tested: "T300 RS" }
 ---
 
 ## Models

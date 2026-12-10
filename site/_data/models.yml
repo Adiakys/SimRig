@@ -29,7 +29,8 @@
 - page: thrustmaster-linux
   name: Thrustmaster
   rows:
-    - { name: "T300 RS, T-GT II, T248, T128" }
+    - { name: "T300 RS", tested: true }
+    - { name: "T-GT II, T248, T128" }
     - { name: "TX, TS-PC Racer, TS-XW" }
     - { name: "T150 and TMX" }
     - { name: "T500 RS and T80, inputs only" }

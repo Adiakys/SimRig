@@ -1166,7 +1166,8 @@ damper and friction levels, the centering spring, through the input interface on
 force feedback test), its rim (buttons) and the pedals plugged into it. Each model says which
 driver drives it, which decides the HID driver looked for and the settings. A wheel still
 starting up (hid-tminit's ids) is claimed without components, so adding it installs the driver.
-Tested end to end on a fake T300 RS, T150, T500 RS and T80.
+Tested end to end on a fake T300 RS, T150, T500 RS and T80. Confirmed on real hardware: a
+T300 RS (driver install, settings).
 
 ### 11.4 PXN
 
