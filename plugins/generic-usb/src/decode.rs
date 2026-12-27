@@ -35,7 +35,10 @@ impl DeviceConfig {
         let mut state = State::default();
         match &self.setup {
             Setup::HShifter {
-                forward, reverse, ..
+                forward,
+                reverse,
+                sequential,
+                ..
             } => {
                 // The most specific matching slot wins (a gear may share bits with another).
                 state.slot = forward
@@ -45,6 +48,9 @@ impl DeviceConfig {
                     .filter(|(_, s)| s.matches(report))
                     .max_by_key(|(_, s)| s.bits())
                     .map(|(i, _)| i);
+                if let Some([up, down]) = sequential {
+                    state.sequential = [up.matches(report), down.matches(report)];
+                }
             }
             Setup::Sequential { up, down } => {
                 state.sequential = [up.matches(report), down.matches(report)];
@@ -131,10 +137,13 @@ mod tests {
             reverse_position: "right_down".into(),
             forward: vec![bit(1, 0), bit(1, 1)],
             reverse: bit(1, 7),
+            sequential: Some([bit(2, 2), bit(2, 1)]),
         });
         assert_eq!(c.decode(&[0, 0b0000_0000]).slot, None);
         assert_eq!(c.decode(&[0, 0b0000_0010]).slot, Some(1));
         assert_eq!(c.decode(&[0, 0b1000_0000]).slot, Some(2));
+        let up = c.decode(&[0, 0, 0b0000_0100]);
+        assert_eq!((up.slot, up.sequential), (None, [true, false]));
     }
 
     #[test]

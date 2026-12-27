@@ -25,13 +25,17 @@ pub struct Output {
     pub axis: Option<i32>,
 }
 
-/// Buttons: one per gear and reverse (H-pattern), up and down (sequential), one for the
-/// handbrake (pulled, in button mode or for switch handbrakes). Handbrakes also have an axis.
+/// Buttons: one per gear and reverse (H-pattern), up and down (sequential, after the gears on a
+/// shifter with both), one for the handbrake (pulled, in button mode or for switch handbrakes).
+/// Handbrakes also have an axis.
 pub fn output(config: &DeviceConfig, state: &State) -> Output {
     match &config.setup {
-        Setup::HShifter { gears, .. } => Output {
+        Setup::HShifter {
+            gears, sequential, ..
+        } => Output {
             buttons: (0..=usize::from(*gears))
                 .map(|i| state.slot == Some(i))
+                .chain(sequential.iter().flat_map(|_| state.sequential))
                 .collect(),
             axis: None,
         },
@@ -233,7 +237,7 @@ mod tests {
                 value: b,
             }],
         };
-        let config = DeviceConfig {
+        let mut config = DeviceConfig {
             name: "x".into(),
             vid: 1,
             pid: 2,
@@ -244,6 +248,7 @@ mod tests {
                 reverse_position: "right_down".into(),
                 forward: vec![sig(1), sig(2)],
                 reverse: sig(4),
+                sequential: None,
             },
         };
         let out = output(&config, &config.decode(&[4]));
@@ -252,6 +257,18 @@ mod tests {
         assert_eq!(
             output(&config, &config.decode(&[0])).buttons,
             vec![false; 3]
+        );
+        // Up and down come after the gears, which keep their buttons.
+        if let Setup::HShifter { sequential, .. } = &mut config.setup {
+            *sequential = Some([sig(16), sig(8)]);
+        }
+        assert_eq!(
+            output(&config, &config.decode(&[4])).buttons,
+            vec![false, false, true, false, false]
+        );
+        assert_eq!(
+            output(&config, &config.decode(&[16])).buttons,
+            vec![false, false, false, true, false]
         );
         assert_eq!(button(0), KeyCode::BTN_TRIGGER);
         assert_eq!(button(16), KeyCode::BTN_TRIGGER_HAPPY1);

@@ -57,10 +57,7 @@ impl GenericShifter {
     }
 
     fn sequential_mode(&self) -> bool {
-        matches!(
-            self.state.borrow().draft.as_ref().map(|c| &c.setup),
-            Some(Setup::Sequential { .. })
-        )
+        self.state.borrow().sequential_mode()
     }
 }
 
@@ -156,11 +153,12 @@ impl Shifter for GenericShifter {
             (ShifterParam::ReversePosition, Setup::Sequential { .. }) => {
                 Support::depends_on("mode", Value::Choice("h_pattern".into()))
             }
-            (ShifterParam::Mode, Setup::HShifter { .. }) => Support::Supported(
-                ParamSpec::choice("h_pattern", &[("h_pattern", "H-pattern")]).persistent(),
-            ),
-            (ShifterParam::Mode, Setup::Sequential { .. }) => Support::Supported(
+            // Set by the setup, or by the shifter's own switch.
+            (ShifterParam::Mode, _) if s.sequential_mode() => Support::Supported(
                 ParamSpec::choice("sequential", &[("sequential", "Sequential")]).persistent(),
+            ),
+            (ShifterParam::Mode, _) => Support::Supported(
+                ParamSpec::choice("h_pattern", &[("h_pattern", "H-pattern")]).persistent(),
             ),
             (ShifterParam::EngageThreshold, _) => {
                 Support::not_in_hardware("The positions are switches: there is no threshold.")
