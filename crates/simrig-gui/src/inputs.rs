@@ -240,71 +240,6 @@ fn same_view(a: &InputsView, b: &InputsView) -> bool {
         && a.axes.iter().eq(b.axes.iter())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn controls() -> Vec<Control> {
-        vec![
-            Control::new(ControlKind::Button, 1, "buttons", 0).label("Shift down"),
-            Control::new(ControlKind::Button, 2, "buttons", 1),
-            Control::new(ControlKind::Hat, 1, "hats", 0),
-        ]
-    }
-
-    fn live(buttons: &[bool], hat: i64) -> BTreeMap<String, Value> {
-        BTreeMap::from([
-            ("buttons".into(), Value::Buttons(buttons.to_vec())),
-            ("hats".into(), Value::Ints(vec![hat])),
-        ])
-    }
-
-    #[test]
-    fn the_last_press_and_held_buttons() {
-        let c = controls();
-        let mut p = Presses::default();
-        let t0 = Instant::now();
-        p.update(&c, &live(&[false, false], -1), t0);
-        assert!(p.last.is_none());
-        p.update(&c, &live(&[true, false], -1), t0);
-        assert_eq!(p.recent(&c, t0).map(title), Some("Button 1".into()));
-        // Shown for a moment only.
-        assert!(p.recent(&c, t0 + SHOWN).is_none());
-        p.update(&c, &live(&[true, false], 2), t0 + Duration::from_secs(1));
-        assert_eq!(
-            p.recent(&c, t0 + Duration::from_secs(1)).map(title),
-            Some("Hat 1".into())
-        );
-
-        // Button 1 is still held after half a minute: probably stuck.
-        let later = t0 + STUCK + Duration::from_secs(1);
-        let v = view(&c, &live(&[true, false], -1), &p, later);
-        assert!(
-            v.stuck.contains("Button 1 has been pressed for 31 s"),
-            "{}",
-            v.stuck
-        );
-        let first = v.buttons.row_data(0).unwrap();
-        assert!(first.pressed);
-        assert_eq!(first.held, "held 31 s");
-        assert_eq!(first.label, "Shift down");
-        assert_eq!(v.last_what, "Hat 1");
-    }
-
-    #[test]
-    fn a_still_view_is_unchanged() {
-        let c = controls();
-        let p = Presses::default();
-        let now = Instant::now();
-        let still = view(&c, &live(&[false, false], -1), &p, now);
-        let again = view(&c, &live(&[false, false], -1), &p, now);
-        assert_ne!(still, again, "new lists every time");
-        assert!(same_view(&still, &again));
-        let pressed = view(&c, &live(&[false, true], -1), &p, now);
-        assert!(!same_view(&still, &pressed));
-    }
-}
-
 /// What the app keeps for this feature.
 #[derive(Default)]
 pub struct InputsState {
@@ -410,5 +345,70 @@ impl crate::app::App {
             },
         );
         self.inputs.ticker = Some(timer);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn controls() -> Vec<Control> {
+        vec![
+            Control::new(ControlKind::Button, 1, "buttons", 0).label("Shift down"),
+            Control::new(ControlKind::Button, 2, "buttons", 1),
+            Control::new(ControlKind::Hat, 1, "hats", 0),
+        ]
+    }
+
+    fn live(buttons: &[bool], hat: i64) -> BTreeMap<String, Value> {
+        BTreeMap::from([
+            ("buttons".into(), Value::Buttons(buttons.to_vec())),
+            ("hats".into(), Value::Ints(vec![hat])),
+        ])
+    }
+
+    #[test]
+    fn the_last_press_and_held_buttons() {
+        let c = controls();
+        let mut p = Presses::default();
+        let t0 = Instant::now();
+        p.update(&c, &live(&[false, false], -1), t0);
+        assert!(p.last.is_none());
+        p.update(&c, &live(&[true, false], -1), t0);
+        assert_eq!(p.recent(&c, t0).map(title), Some("Button 1".into()));
+        // Shown for a moment only.
+        assert!(p.recent(&c, t0 + SHOWN).is_none());
+        p.update(&c, &live(&[true, false], 2), t0 + Duration::from_secs(1));
+        assert_eq!(
+            p.recent(&c, t0 + Duration::from_secs(1)).map(title),
+            Some("Hat 1".into())
+        );
+
+        // Button 1 is still held after half a minute: probably stuck.
+        let later = t0 + STUCK + Duration::from_secs(1);
+        let v = view(&c, &live(&[true, false], -1), &p, later);
+        assert!(
+            v.stuck.contains("Button 1 has been pressed for 31 s"),
+            "{}",
+            v.stuck
+        );
+        let first = v.buttons.row_data(0).unwrap();
+        assert!(first.pressed);
+        assert_eq!(first.held, "held 31 s");
+        assert_eq!(first.label, "Shift down");
+        assert_eq!(v.last_what, "Hat 1");
+    }
+
+    #[test]
+    fn a_still_view_is_unchanged() {
+        let c = controls();
+        let p = Presses::default();
+        let now = Instant::now();
+        let still = view(&c, &live(&[false, false], -1), &p, now);
+        let again = view(&c, &live(&[false, false], -1), &p, now);
+        assert_ne!(still, again, "new lists every time");
+        assert!(same_view(&still, &again));
+        let pressed = view(&c, &live(&[false, true], -1), &p, now);
+        assert!(!same_view(&still, &pressed));
     }
 }
