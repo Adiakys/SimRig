@@ -8,7 +8,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::DriverStatus;
+use crate::{DriverContract, DriverStatus};
 
 /// The running kernel, as `uname -r` says.
 pub const KERNEL: &str = "7.0.0-test";
@@ -75,37 +75,13 @@ esac
 
 const LOGGER: &str = "#!/bin/sh\necho \"$(basename \"$0\") $*\" >> \"$SIMRIG_TEST_ROOT/log\"\n";
 
-/// A copy of the driver in `driver`, as the helper keeps it when it installs it, with the
-/// programs `bins` in its `bin/` (stub scripts): a driver's own programs are built apart and put
-/// inside it by the packages.
-pub fn driver_copy(driver: &Path, name: &str, bins: &[&str]) -> PathBuf {
-    fn copy_dir(from: &Path, to: &Path) {
-        fs::create_dir_all(to).unwrap();
-        for entry in fs::read_dir(from).unwrap().flatten() {
-            let target = to.join(entry.file_name());
-            if entry.file_type().unwrap().is_dir() {
-                copy_dir(&entry.path(), &target);
-            } else {
-                fs::copy(entry.path(), &target).unwrap();
-            }
-        }
-    }
-    let dir = std::env::temp_dir().join(format!("simrig-driver-{name}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    copy_dir(driver, &dir);
-    for bin in bins {
-        let path = dir.join("bin").join(bin);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(&path, "#!/bin/sh\n").unwrap();
-        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    dir
-}
-
 pub struct Sandbox {
     pub root: PathBuf,
     /// The driver's data directory (`SIMRIG_DRIVER_DATA`).
     pub data: PathBuf,
+    /// Where the driver's programs are (`SIMRIG_DRIVER_BIN`), as the helper installs them before
+    /// the `install` hook: stubs that log their calls for the ones built apart.
+    pub programs: PathBuf,
     driver: PathBuf,
     plugin: String,
 }
@@ -141,9 +117,20 @@ impl Sandbox {
         }
         fs::create_dir_all(root.join("lib/modules").join(KERNEL).join("build")).unwrap();
         let data = root.join("data");
+        let programs = root.join("opt/simrig/bin").join(plugin);
+        fs::create_dir_all(&programs).unwrap();
+        let contract = DriverContract::load(&driver.join("driver.toml"));
+        for program in contract.map(|c| c.programs).unwrap_or_default() {
+            let path = programs.join(Path::new(&program).file_name().unwrap());
+            if fs::copy(driver.join(&program), &path).is_err() {
+                fs::write(&path, LOGGER).unwrap();
+                fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+            }
+        }
         Sandbox {
             root,
             data,
+            programs,
             driver: driver.to_path_buf(),
             plugin: plugin.into(),
         }
@@ -170,7 +157,8 @@ impl Sandbox {
             .env("SIMRIG_TEST_ROOT", &self.root)
             .env("SIMRIG_PLUGIN", &self.plugin)
             .env("SIMRIG_DRIVER_DIR", &self.driver)
-            .env("SIMRIG_DRIVER_DATA", &self.data);
+            .env("SIMRIG_DRIVER_DATA", &self.data)
+            .env("SIMRIG_DRIVER_BIN", &self.programs);
         for (key, value) in args {
             cmd.env(format!("SIMRIG_ARG_{}", key.to_ascii_uppercase()), value);
         }

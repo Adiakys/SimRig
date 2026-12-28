@@ -3,6 +3,9 @@ use std::path::{Path, PathBuf};
 
 /// Where installed drivers are recorded when simrig-helper runs as root.
 pub const SYSTEM_STATE_DIR: &str = "/var/lib/simrig";
+/// Where drivers' programs go then: SELinux (Fedora) does not let systemd run them from
+/// `/var/lib`.
+const SYSTEM_BIN_DIR: &str = "/opt/simrig/bin";
 
 /// Files of the installation registry:
 ///
@@ -12,19 +15,26 @@ pub const SYSTEM_STATE_DIR: &str = "/var/lib/simrig";
 /// <root>/drivers/<plugin>/driver/     copy of the installed driver (hooks included)
 /// <root>/drivers/<plugin>/data/       the driver's own data (SIMRIG_DRIVER_DATA)
 /// <root>/drivers/<plugin>/uninstall.sh
+/// <bin>/<plugin>/                     the driver's programs (SIMRIG_DRIVER_BIN)
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StateLayout {
     pub root: PathBuf,
+    bin: PathBuf,
 }
 
 impl StateLayout {
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        let root = root.into();
+        let bin = root.join("bin");
+        Self { root, bin }
     }
 
     pub fn system() -> Self {
-        Self::new(SYSTEM_STATE_DIR)
+        Self {
+            root: SYSTEM_STATE_DIR.into(),
+            bin: SYSTEM_BIN_DIR.into(),
+        }
     }
 
     pub fn registry(&self) -> PathBuf {
@@ -49,6 +59,10 @@ impl StateLayout {
 
     pub fn data_dir(&self, plugin: &str) -> PathBuf {
         self.plugin_dir(plugin).join("data")
+    }
+
+    pub fn bin_dir(&self, plugin: &str) -> PathBuf {
+        self.bin.join(plugin)
     }
 
     pub fn uninstall_script(&self, plugin: &str) -> PathBuf {

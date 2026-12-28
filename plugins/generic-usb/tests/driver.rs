@@ -1,48 +1,35 @@
-//! The Generic USB driver's hooks, as root, in a sandbox with stub system commands. They run
-//! from the copy of the driver SimRig keeps when it installs it, so everything they need ships
-//! inside the driver directory.
+//! The Generic USB driver's hooks, as root, in a sandbox with stub system commands.
 
 use std::path::Path;
 
-use simrig_driver::testing::{Sandbox, driver_copy};
+use simrig_driver::testing::Sandbox;
 
 const DRIVER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/driver");
 
-/// A sandbox running a copy of the driver, with the service binary inside it or not.
-fn sandbox(name: &str, with_service: bool) -> Sandbox {
-    let bins: &[&str] = if with_service {
-        &["simrig-generic-usb-service"]
-    } else {
-        &[]
-    };
-    let driver = driver_copy(Path::new(DRIVER), &format!("generic-{name}"), bins);
-    Sandbox::new(&driver, "generic-usb", name, true)
+fn sandbox(name: &str) -> Sandbox {
+    Sandbox::new(Path::new(DRIVER), "generic-usb", name, true)
 }
 
 #[test]
-fn installs_the_service_shipped_inside_the_driver() {
-    let sb = sandbox("install", true);
+fn installs_the_units_of_its_service() {
+    let sb = sandbox("install");
     sb.install();
-    assert!(sb.data.join("bin/simrig-generic-usb-service").is_file());
+    let service = sb.programs.join("simrig-generic-usb-service");
+    assert!(service.is_file());
     let unit = sb.read("etc/systemd/system/simrig-generic-usb@.service");
-    assert!(unit.contains("simrig-generic-usb-service"), "{unit}");
+    assert!(
+        unit.contains(&format!("ExecStart={} %I", service.display())),
+        "{unit}"
+    );
     assert!(sb.log().contains("systemctl daemon-reload"), "{}", sb.log());
     assert!(sb.status().installed);
-}
-
-#[test]
-fn a_driver_without_its_service_says_so() {
-    let sb = sandbox("missing", false);
-    let (ok, _, err) = sb.hook("install");
-    assert!(!ok);
-    assert!(err.contains("missing from the driver"), "{err}");
 }
 
 /// Devices the kernel's HID driver rejects have no hidraw: their USB device is given to the user
 /// while they are set up, and served straight from USB once they are.
 #[test]
 fn devices_without_hidraw_are_served_straight_from_usb() {
-    let sb = sandbox("raw", true);
+    let sb = sandbox("raw");
     sb.install();
     assert!(
         sb.read("etc/systemd/system/simrig-generic-usb-raw@.service")

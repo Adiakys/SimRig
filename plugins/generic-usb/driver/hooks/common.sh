@@ -10,7 +10,7 @@ UNIT="${SIMRIG_TEST_ROOT:-}/etc/systemd/system/simrig-generic-usb@.service"
 # Devices the kernel's HID driver rejects (no hidraw) are served straight from USB.
 RAW_UNIT="${SIMRIG_TEST_ROOT:-}/etc/systemd/system/simrig-generic-usb-raw@.service"
 DATA="$SIMRIG_DRIVER_DATA"
-SERVICE="$DATA/bin/simrig-generic-usb-service"
+SERVICE="$SIMRIG_DRIVER_BIN/simrig-generic-usb-service"
 
 system_mode() {
     [ "$(id -u)" = 0 ]
