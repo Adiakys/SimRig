@@ -1170,15 +1170,18 @@ to every wheel it starts. hid-t150 is built too, like the Logitech driver's modu
 T150 or TMX is plugged in (or SimRig built it before); its sources lack a usable `dkms.conf`, so
 SimRig ships its own (`dkms/hid-t150.conf`, the `dkms` recipe takes an absolute path). It has no
 module options: its settings are saved as udev rules per model
-(`72-simrig-thrustmaster-settings.rules`).
+(`72-simrig-thrustmaster-settings.rules`). The TMX starts in an Xbox mode hid-tminit does not
+switch (it takes two requests, and `usb_modeswitch` cannot send them): `simrig-tmx-start`, shipped
+inside the driver, does it at every plug-in, through `systemd-run` from a rule of its own
+(`73-simrig-thrustmaster-tmx.rules`).
 
 **The adapter** gives each wheel a wheel base (rotation within the wheel's limits, gain, spring,
 damper and friction levels, the centering spring, through the input interface on hid-tmff2,
 force feedback test), its rim (buttons) and the pedals plugged into it. Each model says which
 driver drives it, which decides the HID driver looked for and the settings. A wheel still
-starting up (hid-tminit's ids) is claimed without components, so adding it installs the driver.
-Tested end to end on a fake T300 RS, T150, T500 RS and T80. Confirmed on real hardware: a
-T300 RS (driver install, settings).
+starting up (hid-tminit's ids, the TMX's Xbox one) is claimed without components, so adding it
+installs the driver. Tested end to end on a fake T300 RS, T150, T500 RS and T80. Confirmed on real
+hardware: a T300 RS (driver install, settings).
 
 ### 11.4 PXN
 

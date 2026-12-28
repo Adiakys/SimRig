@@ -12,6 +12,7 @@ if [ "$(id -u)" = 0 ]; then
     modprobe hid_thrustmaster 2>/dev/null || true
     udev_remove "$RULES"
     udev_remove "$SETTINGS"
+    udev_remove "$TMX_RULES"
     udev_apply hid hidraw
 fi
 for file in "$PACKAGE.installed" "$T150_PACKAGE.installed" integration mok-pending dev-installed settings t150-settings; do

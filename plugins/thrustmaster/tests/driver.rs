@@ -8,6 +8,7 @@ use simrig_driver::testing::{KERNEL, Sandbox};
 
 const DRIVER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/driver");
 const RULES: &str = "etc/udev/rules.d/71-simrig-thrustmaster.rules";
+const TMX_RULES: &str = "etc/udev/rules.d/73-simrig-thrustmaster-tmx.rules";
 const CONF: &str = "etc/modprobe.d/simrig-thrustmaster.conf";
 
 fn sandbox(name: &str, root_user: bool) -> Sandbox {
@@ -178,6 +179,36 @@ fn a_t150_gets_hid_t150() {
     );
 }
 
+/// The TMX starts in its Xbox mode, on xpad: hid-t150 is built for it all the same, and SimRig's
+/// program switches it, at once and at every plug-in.
+#[test]
+fn a_tmx_is_started_up() {
+    let sb = sandbox("tmx", true);
+    sb.plug(0x044f, 0xb67e, None);
+    let message = sb.status().message.unwrap_or_default();
+    assert!(message.contains("hid-t150"), "{message}");
+
+    sb.install();
+    let log = sb.log();
+    let built = log.find("modprobe hid_t150").expect(&log);
+    let started = log.find("simrig-tmx-start").expect(&log);
+    assert!(built < started, "{log}");
+    let program = sb.programs.join("simrig-tmx-start");
+    let rule = sb.read(TMX_RULES);
+    assert!(
+        rule.contains(r#"ATTR{idProduct}=="b67e""#)
+            && rule.contains(&format!(
+                "--unit=simrig-tmx-start-%k {} ",
+                program.display()
+            )),
+        "{rule}"
+    );
+
+    let (ok, _, err) = sb.hook("uninstall");
+    assert!(ok, "{err}");
+    assert!(!sb.file(TMX_RULES).exists());
+}
+
 #[test]
 fn secure_boot_asks_to_enroll_the_signing_key() {
     let sb = sandbox("sb", true);
@@ -200,10 +231,10 @@ fn without_root_nothing_is_built() {
 }
 
 /// The wheels rebound after a build, and the plugin's models, are the ones hid-tmff2 drives;
-/// the ones starting up are hid-tminit's.
+/// the ones starting up are hid-tminit's, except the TMX.
 #[test]
 fn wheels_agree_with_the_driver() {
-    use simrig_plugin_thrustmaster::models::{Driver, Kind, MODELS};
+    use simrig_plugin_thrustmaster::models::{Driver, Kind, MODELS, TMX_XBOX};
     let header = fs::read_to_string(Path::new(DRIVER).join("hid-tmff2/src/hid-tmff2.h")).unwrap();
     let source = fs::read_to_string(Path::new(DRIVER).join("hid-tmff2/src/hid-tmff2.c")).unwrap();
     let table = source.split("tmff2_devices[] = {").nth(1).unwrap();
@@ -270,7 +301,10 @@ fn wheels_agree_with_the_driver() {
         .unwrap()
         + &fs::read_to_string(Path::new(DRIVER).join("hid-tmff2/deps/hid-tminit/usb-tminit.c"))
             .unwrap();
-    for m in MODELS.iter().filter(|m| m.kind == Kind::StartingUp) {
+    for m in MODELS
+        .iter()
+        .filter(|m| m.kind == Kind::StartingUp && m.pid != TMX_XBOX)
+    {
         assert!(init.contains(&format!("0x{:04x}", m.pid)), "{:04x}", m.pid);
     }
 }
