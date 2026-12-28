@@ -470,6 +470,9 @@ impl DeviceSetup {
             }
             other => (other, false),
         };
+        if moved && matches!(stage, Stage::Summary) {
+            detect::buttons_only(&mut self.taken);
+        }
         self.stage = stage;
         moved
     }

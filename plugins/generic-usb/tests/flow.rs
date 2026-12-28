@@ -202,18 +202,19 @@ fn shifter_set_up_by_moving_it() {
         s.title.contains("1st gear")
     });
 
-    // Each gear: one bit of byte 2, held still. A gear already taken is refused.
+    // Each gear: one bit of byte 2, held still, and where the lever is in byte 1, which does not
+    // count. A gear already taken is refused.
     let gears = [
-        ("2nd gear", "01 80 01"),
-        ("3rd gear", "02 80 02"),
-        ("4th gear", "03 80 04"),
-        ("reverse", "00 80 08"),
+        ("2nd gear", "01 9c 01"),
+        ("3rd gear", "02 63 02"),
+        ("4th gear", "03 9c 04"),
+        ("reverse", "00 63 08"),
     ];
     for (next, report) in gears {
         env.report(report);
         wait_step(&mut host, &session, next, |s| s.title.contains(next));
     }
-    env.report("01 80 40");
+    env.report("01 9d 40");
     let summary = wait_step(&mut host, &session, "summary", |s| {
         s.title == "Check the mapping"
     });
