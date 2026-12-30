@@ -21,16 +21,27 @@ T150_VERSION=$(cat "$SIMRIG_DRIVER_DIR/hid-t150.version")
 T150_SOURCE="$SIMRIG_DRIVER_DIR/hid-t150"
 T150_CONF="$SIMRIG_DRIVER_DIR/dkms/hid-t150.conf"
 T150_WHEELS="b677 b67f"
+# The TMX starts in an Xbox mode, which hid-tminit does not switch: a program does, run by a udev
+# rule.
+TMX_XBOX=b67e
+TMX_RULES=73-simrig-thrustmaster-tmx.rules
 # hid-t150 has no module options: its settings are saved as udev rules.
 SETTINGS=72-simrig-thrustmaster-settings.rules
 
-for recipe in prereq status dkms secureboot udev module; do
+for recipe in prereq status dkms secureboot udev module program; do
     . "$SIMRIG_DRIVER_DIR/recipes/$recipe.sh"
 done
 
 # A T150 or TMX is plugged in, or SimRig built hid-t150 before.
 t150_needed() {
-    usb_present 044f $T150_WHEELS || [ -n "$(mod_ours "$T150_PACKAGE")" ]
+    usb_present 044f $T150_WHEELS $TMX_XBOX || [ -n "$(mod_ours "$T150_PACKAGE")" ]
+}
+
+# The rule that starts the TMX up.
+tmx_rules() {
+    echo "# Installed by the SimRig Thrustmaster driver: switches the TMX, which starts in an Xbox"
+    echo "# mode, to its own at every plug-in."
+    echo "ACTION==\"add\", SUBSYSTEM==\"usb\", ENV{DEVTYPE}==\"usb_device\", ATTR{idVendor}==\"044f\", ATTR{idProduct}==\"$TMX_XBOX\", $(udev_run simrig-tmx-start-%k simrig-tmx-start)"
 }
 
 # hid-t150 is needed and nothing provides it.

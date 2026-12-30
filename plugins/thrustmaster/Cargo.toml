@@ -11,6 +11,8 @@ name = "simrig-plugin-thrustmaster"
 path = "src/bin/adapter.rs"
 
 [dependencies]
+# Switching the TMX from its Xbox mode (pure Rust, no libusb).
+nusb = "0.2.8"
 simrig-plugin-kit.workspace = true
 simrig-plugin-sdk.workspace = true
 

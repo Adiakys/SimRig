@@ -47,7 +47,6 @@ Saved settings become the driver's start-up options, so they come back with SimR
 
 ## Limits
 
-- The TMX must already be in its PC mode: hid-tminit does not start it up.
 - The driver does not say which rim is mounted, and buttons are shown by number.
 - The T500 RS keeps its own rotation, 1080°; the T80 is fixed at 270°.
 - Wheels center themselves when plugged in.

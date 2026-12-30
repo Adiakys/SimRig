@@ -4911,6 +4911,7 @@ dependencies = [
 name = "simrig-plugin-thrustmaster"
 version = "0.1.0"
 dependencies = [
+ "nusb",
  "serde_json",
  "simrig-driver",
  "simrig-host",
