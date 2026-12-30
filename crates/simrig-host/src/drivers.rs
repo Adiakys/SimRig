@@ -180,14 +180,14 @@ impl DriverManager {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| dir.to_path_buf());
-        let data_dir = self
+        let layout = self
             .layout(location)
-            .map(|l| l.data_dir(&manifest.id))
-            .unwrap_or_else(|| std::env::temp_dir().join("simrig-no-driver"));
+            .unwrap_or_else(|| StateLayout::new(std::env::temp_dir().join("simrig-no-driver")));
         let ctx = HookContext {
             plugin: manifest.id.clone(),
             driver_dir,
-            data_dir,
+            data_dir: layout.data_dir(&manifest.id),
+            bin_dir: layout.bin_dir(&manifest.id),
             args: Default::default(),
         };
         let output = run_hook(&ctx, &contract.status, STATUS_TIMEOUT)?;

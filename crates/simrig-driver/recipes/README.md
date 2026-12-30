@@ -10,6 +10,7 @@ files outside their own directory. A test checks that the copies match these ori
 | `dkms.sh` | `dkms_install`, `dkms_remove`, `dkms_versions`, `dkms_installed`, `module_load` |
 | `secureboot.sh` | `sb_enabled`, `sb_key`, `sb_key_enrolled`, `sb_request_enrollment` |
 | `udev.sh` | `udev_install`, `udev_remove`, `udev_apply` |
+| `program.sh` | `udev_run`, the part of a udev rule that starts one of the driver's `programs` |
 | `prereq.sh` | `missing_commands`, `kernel_headers_present` |
 | `status.sh` | `status_json`, the line a `status` hook prints |
 

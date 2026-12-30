@@ -35,6 +35,10 @@ pub struct DriverContract {
     pub status: String,
     #[serde(default)]
     pub upgrade: Option<String>,
+    /// Programs systemd or udev run (relative to the driver directory): installed before
+    /// `install`, removed after `uninstall`.
+    #[serde(default)]
+    pub programs: Vec<String>,
     /// Prerequisites (abstract package names) the app installs before `install`.
     #[serde(default)]
     pub requires: Vec<String>,
@@ -133,12 +137,13 @@ impl DriverContract {
         }
         let mut hooks = vec![&self.install, &self.uninstall, &self.status];
         hooks.extend(self.upgrade.iter());
+        hooks.extend(self.programs.iter());
         hooks.extend(self.privileged.iter().map(|op| &op.exec));
         if let Some(bad) = self.sources.iter().find(|s| !s.url.starts_with("https://")) {
             return Err(format!("source '{}' must be an https:// page", bad.name));
         }
         if let Some(bad) = hooks.iter().find(|h| !valid_hook_path(h)) {
-            return Err(format!("hook path '{bad}' must be a plain relative path"));
+            return Err(format!("path '{bad}' must be a plain relative path"));
         }
         let mut names: Vec<&str> = Vec::new();
         for op in &self.privileged {

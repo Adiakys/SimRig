@@ -1,7 +1,7 @@
-# The brand plugins SimRig ships, with the driver sources each bundles: git submodules in
-# plugins/<plugin>/driver/<source>. Sourced by the staging and install scripts.
+# The plugins SimRig ships, generic USB and the brands', with the driver sources each bundles: git
+# submodules in plugins/<plugin>/driver/<source>. Sourced by the staging and install scripts.
 
-BRANDS="fanatec moza logitech thrustmaster pxn pidff simagic"
+BRANDS="generic-usb fanatec moza logitech thrustmaster pxn pidff simagic"
 
 brand_sources() {
     case $1 in
@@ -10,13 +10,6 @@ brand_sources() {
     logitech) echo new-lg4ff logitech-trueforce ;;
     thrustmaster) echo hid-tmff2 hid-t150 ;;
     simagic) echo simagic-ff ;;
-    esac
-}
-
-# The programs a brand's driver runs, built with the workspace and shipped in its driver's bin/.
-brand_bins() {
-    case $1 in
-    moza) echo simrig-joystick-clone ;;
     esac
 }
 
@@ -66,9 +59,9 @@ brand_install() {
         (cd "$1/plugins/$4" && tar cf - --exclude=.git --exclude=.github $partial) |
             (cd "$target" && tar xf -)
     fi
-    # Inside the driver: its hooks run from the copy SimRig keeps when it installs it.
-    for b in $(brand_bins "$4"); do
-        install -D -m 0755 "$2/$b" "$target/driver/bin/$b"
+    # The driver's programs built with the workspace: the ones driver.toml has in bin/.
+    for b in $(sed -n 's/^programs = //p' "$target/driver/driver.toml" | grep -o 'bin/[^"]*'); do
+        install -D -m 0755 "$2/${b#bin/}" "$target/driver/$b"
     done
 }
 

@@ -1,8 +1,8 @@
 #!/bin/sh
-# Installs the Generic USB driver: the service binary, its systemd unit and (empty) udev rules.
+# Installs the Generic USB driver: the systemd units of its service and (empty) udev rules.
 set -eu
 . "$SIMRIG_DRIVER_DIR/hooks/common.sh"
-mkdir -p "$DATA/devices" "$DATA/allowed" "$DATA/bin"
+mkdir -p "$DATA/devices" "$DATA/allowed"
 
 if ! system_mode; then
     touch "$DATA/installed"
@@ -10,15 +10,6 @@ if ! system_mode; then
     exit 0
 fi
 
-# The service ships inside the driver (bin/): hooks run from the copy of the driver SimRig keeps
-# in its state directory, not from the plugin's.
-if [ -x "$SIMRIG_DRIVER_DIR/bin/simrig-generic-usb-service" ]; then
-    mkdir -p "$(dirname "$SERVICE")"
-    install -m 0755 "$SIMRIG_DRIVER_DIR/bin/simrig-generic-usb-service" "$SERVICE"
-else
-    echo "simrig-generic-usb-service is missing from the driver ($SIMRIG_DRIVER_DIR/bin)" >&2
-    exit 1
-fi
 command -v systemctl >/dev/null || { echo "systemd is required to start the service with the device" >&2; exit 1; }
 
 mkdir -p "$(dirname "$UNIT")"

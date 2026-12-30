@@ -16,9 +16,7 @@ fi
 udev_install "$RULES" < "$SIMRIG_DRIVER_DIR/udev/$RULES"
 touch "$DATA/rules"
 # The joystick clone, where systemd can run it: without it, shifters are left as they are.
-if command -v systemd-run >/dev/null && [ -x "$SIMRIG_DRIVER_DIR/bin/simrig-joystick-clone" ]; then
-    mkdir -p "$DATA/bin"
-    install -m 0755 "$SIMRIG_DRIVER_DIR/bin/simrig-joystick-clone" "$CLONE"
+if command -v systemd-run >/dev/null; then
     clone_rules | udev_install "$CLONE_RULES"
 fi
 
