@@ -2,6 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # Every night on main: tests what is there, and keeps the build cache that releases and new pull
+  # requests start from (GitHub lets them read only main's).
+  schedule:
+    - cron: '17 2 * * *'
 
 env:
   CARGO_TERM_COLOR: always

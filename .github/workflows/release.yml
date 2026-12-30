@@ -60,16 +60,17 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # Reads the cache of ci.yml's job of the same name (`packages`) on main. A release's own could
+      # be read by no other run.
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: false
 
       - name: Stamp the version
         # The binaries report the release version (`simrig --version`, the About section).
         run: |
           sed -i '/^\[workspace.package\]/,/^\[/ s/^version = ".*"/version = "${{ steps.ref.outputs.version }}"/' Cargo.toml
           grep -A2 '^\[workspace.package\]' Cargo.toml
-
-      - name: Test
-        run: cargo test --workspace --release
 
       - name: Build
         run: cargo build --workspace --release
