@@ -97,6 +97,15 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3.6" date="2026-12-30">
+      <url type="details">https://github.com/Adiakys/SimRig/releases/tag/v0.3.6</url>
+      <description>
+        <p>The PC starts again with a Simagic Alpha EVO on its newer firmware.</p>
+        <ul>
+          <li>Simagic: the driver no longer crashes with the newer firmware of the EVO bases, which could hang the PC at boot</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.5" date="2026-12-10">
       <url type="details">https://github.com/Adiakys/SimRig/releases/tag/v0.3.5</url>
       <description>
