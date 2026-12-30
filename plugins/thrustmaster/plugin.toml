@@ -23,6 +23,7 @@ usb = [
     { vid = 0x044f, pid = 0xb65e }, # T500 RS
     { vid = 0x044f, pid = 0xb668 }, # T80 Racing Wheel
     { vid = 0x044f, pid = 0xb66a }, # T80 Racing Wheel (H)
+    { vid = 0x044f, pid = 0xb67e }, # TMX starting up, in its Xbox mode
     { vid = 0x044f, pid = 0xb65d }, # a wheel starting up
     { vid = 0x044f, pid = 0xb664 }, # a wheel starting up
     { vid = 0x044f, pid = 0xb69c }, # a wheel starting up

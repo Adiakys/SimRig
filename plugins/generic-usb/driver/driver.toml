@@ -6,7 +6,8 @@ id = "generic-usb-service"
 name = "SimRig generic USB service"
 version = "0.1.0"
 # Raised when what an installed copy runs changes (the service, udev rules, hooks): 1, the still
-# axis of shifters, which games list only with one; 2, shifters with both modes.
+# axis of shifters, which games list only with one; 2, the service started on Fedora (SELinux),
+# and shifters with both modes.
 revision = 2
 summary = "Turns set-up USB devices into standard joysticks (udev + systemd + uinput)"
 license = "GPL-3.0-or-later"
@@ -14,6 +15,7 @@ license = "GPL-3.0-or-later"
 install = "hooks/install"
 uninstall = "hooks/uninstall"
 status = "hooks/status"
+programs = ["bin/simrig-generic-usb-service"]
 
 # Lets the user read a device's raw reports while setting it up (udev uaccess on its hidraw).
 [[privileged]]

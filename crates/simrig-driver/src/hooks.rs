@@ -10,12 +10,14 @@ use crate::error::DriverError;
 const PATH: &str = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// Where and with what a hook runs. Hooks get a clean environment:
-/// `SIMRIG_PLUGIN`, `SIMRIG_DRIVER_DIR`, `SIMRIG_DRIVER_DATA` (the driver's own data directory)
-/// and one `SIMRIG_ARG_<NAME>` per argument of a privileged operation.
+/// `SIMRIG_PLUGIN`, `SIMRIG_DRIVER_DIR`, `SIMRIG_DRIVER_DATA` (the driver's own data directory),
+/// `SIMRIG_DRIVER_BIN` (where its `programs` are installed) and one `SIMRIG_ARG_<NAME>` per
+/// argument of a privileged operation.
 pub struct HookContext {
     pub plugin: String,
     pub driver_dir: PathBuf,
     pub data_dir: PathBuf,
+    pub bin_dir: PathBuf,
     pub args: BTreeMap<String, String>,
 }
 
@@ -47,6 +49,7 @@ pub fn run_hook(
         .env("SIMRIG_PLUGIN", &ctx.plugin)
         .env("SIMRIG_DRIVER_DIR", &driver_dir)
         .env("SIMRIG_DRIVER_DATA", &ctx.data_dir)
+        .env("SIMRIG_DRIVER_BIN", &ctx.bin_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

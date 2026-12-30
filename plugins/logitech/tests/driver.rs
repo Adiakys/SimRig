@@ -86,15 +86,9 @@ fn xbox_editions_are_switched_to_their_pc_mode() {
     let rule = sb.read("etc/udev/rules.d/73-simrig-logitech-xbox.rules");
     assert!(rule.contains(r#"ATTR{idProduct}=="c26d|c275""#), "{rule}");
     assert!(rule.contains("systemd-run --no-block"), "{rule}");
-    assert!(
-        rule.contains(
-            &sb.data
-                .join("bin/simrig-logitech-xbox-to-pc")
-                .display()
-                .to_string()
-        )
-    );
-    assert!(sb.data.join("bin/simrig-logitech-xbox-to-pc").is_file());
+    let switch = sb.programs.join("xbox-to-pc");
+    assert!(rule.contains(&switch.display().to_string()), "{rule}");
+    assert!(switch.is_file());
 
     let (ok, _, err) = sb.hook("uninstall");
     assert!(ok, "{err}");
@@ -102,7 +96,6 @@ fn xbox_editions_are_switched_to_their_pc_mode() {
         !sb.file("etc/udev/rules.d/73-simrig-logitech-xbox.rules")
             .exists()
     );
-    assert!(!sb.data.join("bin/simrig-logitech-xbox-to-pc").exists());
 }
 
 #[test]

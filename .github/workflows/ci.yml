@@ -2,6 +2,10 @@ name: CI
 
 on:
   pull_request:
+  # Every night on main: tests what is there, and keeps the build cache that releases and new pull
+  # requests start from (GitHub lets them read only main's).
+  schedule:
+    - cron: '17 2 * * *'
 
 env:
   CARGO_TERM_COLOR: always
@@ -87,10 +91,8 @@ jobs:
           test -x /usr/libexec/simrig/simrig-update
           test -f /usr/share/polkit-1/actions/org.simrig.update.policy
           test "$(cat /usr/lib/simrig/package-format)" = deb
-          test -x /usr/lib/simrig/plugins/generic-usb/driver/bin/simrig-generic-usb-service
           test -f /usr/lib/simrig/plugins/fanatec/driver/hid-fanatecff/Kbuild
           test -f /usr/lib/simrig/plugins/moza/driver/universal-pidff/Kbuild
-          test -x /usr/lib/simrig/plugins/moza/driver/bin/simrig-joystick-clone
           test -f /usr/lib/simrig/plugins/logitech/driver/new-lg4ff/Kbuild
           test -f /usr/lib/simrig/plugins/logitech/driver/logitech-trueforce/mainline/dkms.conf
           test ! -e /usr/lib/simrig/plugins/logitech/driver/logitech-trueforce/tools
@@ -100,6 +102,13 @@ jobs:
           test -f /usr/lib/simrig/plugins/pxn/driver/universal-pidff/Kbuild
           test -f /usr/lib/simrig/plugins/pidff/driver/universal-pidff/Kbuild
           test -f /usr/lib/simrig/plugins/simagic/driver/simagic-ff/dkms.conf
+          # The programs every driver.toml declares.
+          python3 - <<'PY'
+          import glob, os, tomllib
+          for path in glob.glob("/usr/lib/simrig/plugins/*/driver/driver.toml"):
+              for program in tomllib.load(open(path, "rb")).get("programs", []):
+                  assert os.access(f"{os.path.dirname(path)}/{program}", os.X_OK), (path, program)
+          PY
           simrig --version
           simrig --no-default-dirs --config-dir "$RUNNER_TEMP/simrig" \
             --screenshot "$RUNNER_TEMP/home.png"

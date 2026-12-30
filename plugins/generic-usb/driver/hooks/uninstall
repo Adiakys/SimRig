@@ -10,6 +10,6 @@ if system_mode; then
     udevadm trigger --action=change --subsystem-match=hidraw 2>/dev/null || true
     udevadm trigger --action=change --subsystem-match=input 2>/dev/null || true
 fi
-rm -rf "$DATA/devices" "$DATA/allowed" "$DATA/bin"
+rm -rf "$DATA/devices" "$DATA/allowed"
 rm -f "$DATA/installed"
 echo "Generic USB driver removed"

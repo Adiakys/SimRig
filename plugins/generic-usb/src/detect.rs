@@ -106,6 +106,28 @@ impl PositionWatch {
     }
 }
 
+/// Keeps only the buttons, when every position has one of its own. A shifter may also report where
+/// its lever is, which never holds still: asking for it too would lose the gear.
+pub fn buttons_only(positions: &mut [Signature]) {
+    // In a byte of buttons, no bit changes in more than one position: the masks add up.
+    let is_buttons = |index: usize| {
+        let masks = || {
+            let bytes = positions.iter().flat_map(|p| &p.bytes);
+            bytes
+                .filter(|b| b.index == index)
+                .map(|b| u32::from(b.mask))
+        };
+        masks().sum::<u32>() == masks().fold(0, |all, mask| all | mask)
+    };
+    let mut buttons = positions.to_vec();
+    for p in &mut buttons {
+        p.bytes.retain(|b| is_buttons(b.index));
+    }
+    if buttons.iter().all(|p| !p.bytes.is_empty()) {
+        positions.clone_from_slice(&buttons);
+    }
+}
+
 /// What a handbrake turned out to be, from its rest and fully pulled reports.
 #[derive(Clone, Debug, PartialEq)]
 pub struct HandbrakeFound {
@@ -208,6 +230,63 @@ mod tests {
             w.feed(&r, &[0, 0x80, 0x04], &[sig], t + HOLD * 4),
             Seen::AlreadyTaken(0)
         );
+    }
+
+    #[test]
+    fn buttons_are_kept_without_the_lever() {
+        let sig = |bytes: &[(usize, u8, u8)]| Signature {
+            bytes: bytes
+                .iter()
+                .map(|&(index, mask, value)| ByteMatch { index, mask, value })
+                .collect(),
+        };
+        // A PXN SF-U: buttons in bytes 1 and 2, the lever in bytes 3 to 5.
+        let mut gears = [
+            sig(&[
+                (1, 0x01, 0x01),
+                (3, 0x40, 0x40),
+                (4, 0x02, 0x02),
+                (5, 0x3f, 0x26),
+            ]),
+            sig(&[
+                (1, 0x02, 0x02),
+                (3, 0x98, 0x90),
+                (4, 0x0f, 0x06),
+                (5, 0x3f, 0x26),
+            ]),
+            sig(&[
+                (1, 0x10, 0x10),
+                (3, 0xa8, 0x80),
+                (4, 0x02, 0x02),
+                (5, 0x12, 0x02),
+            ]),
+            sig(&[
+                (2, 0x04, 0x04),
+                (3, 0x58, 0x50),
+                (4, 0x02, 0x02),
+                (5, 0x2b, 0x22),
+            ]),
+        ];
+        // 1st, held: the lever moved a little since it was mapped.
+        let first = [0x01, 0x01, 0x00, 0xa3, 0x0b, 0xa6, 0x00];
+        assert!(!gears[0].matches(&first));
+        buttons_only(&mut gears);
+        assert!(gears[0].matches(&first));
+        assert_eq!(
+            gears.each_ref().map(Signature::describe),
+            [
+                "byte 1 bit 0",
+                "byte 1 bit 1",
+                "byte 1 bit 4",
+                "byte 2 bit 2"
+            ]
+        );
+
+        // Gears told by a number: 3rd has no bit of its own, nothing is dropped.
+        let numbers = [sig(&[(1, 1, 1)]), sig(&[(1, 2, 2)]), sig(&[(1, 3, 3)])];
+        let mut kept = numbers.clone();
+        buttons_only(&mut kept);
+        assert_eq!(kept, numbers);
     }
 
     #[test]

@@ -645,6 +645,9 @@ install   = "hooks/install"      # root, via helper
 uninstall = "hooks/uninstall"    # root, via helper
 status    = "hooks/status"       # user: prints JSON, see below
 
+# Optional programs that systemd or udev run, see below
+programs = ["bin/simrig-fanatec-service", "hooks/switch-mode"]
+
 # Prerequisites the app installs via PackageKit before `install` (abstract names, mapped per distro)
 requires = ["dkms", "kernel-headers"]
 
@@ -660,9 +663,16 @@ args = { key = "[a-z_]+", value = "[0-9]+" }   # each value must fully match its
 use the device without privileges; the wizard flags it when it is false.
 
 Hooks run with a clean environment: `SIMRIG_PLUGIN`, `SIMRIG_DRIVER_DIR`, `SIMRIG_DRIVER_DATA`
-(the driver's own data directory, also given to the adapter) and one `SIMRIG_ARG_<NAME>` per
-argument of a privileged operation. The contract, hooks and registry are implemented in
-`simrig-driver`.
+(the driver's own data directory, also given to the adapter), `SIMRIG_DRIVER_BIN` (where its
+`programs` are) and one `SIMRIG_ARG_<NAME>` per argument of a privileged operation. The contract,
+hooks and registry are implemented in `simrig-driver`.
+
+**Programs** a driver leaves on the system are only declared: `simrig-driver` installs them in
+`/opt/simrig/bin/<plugin>/` before the `install` hook and removes them after `uninstall` (also from
+`remove-drivers`). Not in the data directory: SELinux (Fedora) does not let systemd run programs
+from `/var/lib`. The ones in `bin/` are built with the workspace, and packaging puts them inside the
+driver. So a new program takes a file in a crate's `src/bin/`, its line in `driver.toml` and what
+starts it: a systemd unit, or a udev rule with `udev_run` (§6.2).
 
 - Hooks are **any executable** (shell, Rust, Python…). The helper runs them with pre-validated
   arguments and a clean environment, and records what was installed in
@@ -684,15 +694,16 @@ So that drivers do not reinvent the same things, the SDK offers ready-made hooks
 | `dkms` | copies sources to `/usr/src`, `dkms add/build/install`, Secure Boot signing (DKMS MOK key), `modprobe`, blacklists conflicting modules |
 | `udev` | installs udev rules (`uaccess` permissions, bound to `bind`) and runs `udevadm trigger` |
 | `hid-bpf` | installs an HID-BPF program the kernel loads on plug-in (`udev-hid-bpf`) |
+| `program` | the part of a udev rule that starts one of the driver's `programs`, through systemd |
 | `systemd-device-unit` | installs a service started when the device is plugged in and stopped when unplugged |
 | `udev-attr-settings` | persists sysfs attributes via a generated udev rule (`ATTR{range}="900"`) |
 
 Recipes are POSIX shell libraries in `crates/simrig-driver/recipes` (`dkms.sh`, `module.sh`,
-`secureboot.sh`, `udev.sh`, `prereq.sh`, `status.sh`). A driver keeps copies of the ones it uses
-in its own `recipes/` directory and sources them from its hooks, so it keeps working, and can be
-removed, after the app is gone; a test checks that the copies match the originals. The recipes
-run for real in tests against stub system commands (`simrig_driver::testing`, which drivers'
-own tests use too).
+`secureboot.sh`, `udev.sh`, `program.sh`, `prereq.sh`, `status.sh`). A driver keeps copies of the
+ones it uses in its own `recipes/` directory and sources them from its hooks, so it keeps working,
+and can be removed, after the app is gone; a test checks that the copies match the originals. The
+recipes run for real in tests against stub system commands (`simrig_driver::testing`, which
+drivers' own tests use too).
 
 `module.sh` is what every kernel-module driver shares: where a module comes from (SimRig's
 version, an older one of SimRig's, one installed by other means, the kernel's, none), SimRig's
@@ -836,8 +847,8 @@ Rules:
 - `uninstall` hooks must work on partial installs and be idempotent.
 - A driver detected as **provided by the system** (in-kernel or a distro package, §6.1) was never
   installed by simrig and is never removed by it.
-- After removal, the registry and `/var/lib/simrig/` disappear: nothing from simrig is left on
-  the system.
+- After removal, the registry, `/var/lib/simrig/` and `/opt/simrig/` disappear: nothing from
+  simrig is left on the system.
 
 ## 7. Presets
 
@@ -1160,15 +1171,18 @@ to every wheel it starts. hid-t150 is built too, like the Logitech driver's modu
 T150 or TMX is plugged in (or SimRig built it before); its sources lack a usable `dkms.conf`, so
 SimRig ships its own (`dkms/hid-t150.conf`, the `dkms` recipe takes an absolute path). It has no
 module options: its settings are saved as udev rules per model
-(`72-simrig-thrustmaster-settings.rules`).
+(`72-simrig-thrustmaster-settings.rules`). The TMX starts in an Xbox mode hid-tminit does not
+switch (it takes two requests, and `usb_modeswitch` cannot send them): `simrig-tmx-start`, shipped
+inside the driver, does it at every plug-in, through `systemd-run` from a rule of its own
+(`73-simrig-thrustmaster-tmx.rules`).
 
 **The adapter** gives each wheel a wheel base (rotation within the wheel's limits, gain, spring,
 damper and friction levels, the centering spring, through the input interface on hid-tmff2,
 force feedback test), its rim (buttons) and the pedals plugged into it. Each model says which
 driver drives it, which decides the HID driver looked for and the settings. A wheel still
-starting up (hid-tminit's ids) is claimed without components, so adding it installs the driver.
-Tested end to end on a fake T300 RS, T150, T500 RS and T80. Confirmed on real hardware: a
-T300 RS (driver install, settings).
+starting up (hid-tminit's ids, the TMX's Xbox one) is claimed without components, so adding it
+installs the driver. Tested end to end on a fake T300 RS, T150, T500 RS and T80. Confirmed on real
+hardware: a T300 RS (driver install, settings).
 
 ### 11.4 PXN
 
@@ -1242,8 +1256,8 @@ Another base of Simagic's own vendor id, given to the plugin by the user, gets a
 simagic-ff does not know it, so the reason says so instead of offering the driver. Alpha's
 vendor id is STMicroelectronics', shared with other devices: only its known id is taken.
 Tested end to end on a fake EVO Pro and fake Alphas with either firmware. Confirmed on real
-hardware: an Alpha and an Alpha EVO Sport (live inputs, rotation, force feedback and its
-settings, in games).
+hardware: an Alpha, an Alpha EVO Sport and an Alpha EVO (live inputs, rotation, force feedback
+and its settings, in games).
 
 ## 12. Decisions
 

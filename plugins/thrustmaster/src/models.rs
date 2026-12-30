@@ -1,6 +1,7 @@
 //! The Thrustmaster wheels SimRig knows: the ones hid-tmff2 drives (`src/hid-tmff2.h`), the T150
 //! and TMX hid-t150 drives, the ones without a force feedback driver on Linux, and the ids
-//! wheels have while they start up, before hid-tminit switches them to their own.
+//! wheels have while they start up, before hid-tminit (or, for the TMX, simrig-tmx-start) switches
+//! them to their own.
 
 use simrig_plugin_kit::pedals::Layout;
 use simrig_plugin_sdk::prelude::PedalRole::{Brake, Clutch, Throttle};
@@ -34,7 +35,7 @@ pub enum Driver {
 pub enum Kind {
     /// A wheel hid-tmff2 drives; rotation from `min_range` to `max_range` degrees.
     Wheel { min_range: u32, max_range: u32 },
-    /// A wheel starting up: hid-tminit switches it to its own id.
+    /// A wheel starting up: hid-tminit, or simrig-tmx-start, switches it to its own id.
     StartingUp,
 }
 
@@ -51,6 +52,8 @@ pub struct Model {
 }
 
 pub const VENDOR: u16 = 0x044f;
+/// The TMX as it is plugged in, in its Xbox mode, which simrig-tmx-start switches.
+pub const TMX_XBOX: u16 = 0xb67e;
 
 const fn wheel(
     pid: u16,
@@ -135,7 +138,6 @@ pub const MODELS: &[Model] = &[
         driver: Driver::T150,
         ..wheel(0xb677, "T150", "thrustmaster/t150", 270, 1080)
     },
-    // hid-tminit does not start it up: it must already be in its PC mode.
     Model {
         pedals: Some(T248),
         driver: Driver::T150,
@@ -158,6 +160,7 @@ pub const MODELS: &[Model] = &[
         270,
         NO_FFB,
     ),
+    starting(TMX_XBOX),
     // hid-tminit and usb-tminit (deps/hid-tminit).
     starting(0xb65d),
     starting(0xb664),

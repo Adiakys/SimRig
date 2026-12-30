@@ -21,25 +21,12 @@ plugins=/usr/local/lib/simrig/plugins
 
 case "${1:-install}" in
 install)
-    for b in simrig-helper simrig-plugin-generic-usb simrig-generic-usb-service; do
-        [ -x "$bin/$b" ] || { echo "$bin/$b missing: run cargo build --release first" >&2; exit 1; }
-    done
+    [ -x "$bin/simrig-helper" ] || { echo "$bin/simrig-helper missing: run cargo build --release first" >&2; exit 1; }
     brand_check "$root"
     install -D -o root -g root -m 0755 "$bin/simrig-helper" "$helper"
     install -D -o root -g root -m 0644 "$root/packaging/polkit/org.simrig.helper.policy" "$policy"
 
-    dest="$plugins/generic-usb"
-    rm -rf "$dest"
-    install -d -o root -g root -m 0755 "$dest"
-    install -o root -g root -m 0644 "$root/plugins/generic-usb/plugin.toml" "$dest/"
-    install -o root -g root -m 0755 "$bin/simrig-plugin-generic-usb" "$dest/"
-    cp -r "$root/plugins/generic-usb/driver" "$dest/driver"
-    # Inside the driver: its hooks run from the copy SimRig keeps when it installs it.
-    install -D -o root -g root -m 0755 "$bin/simrig-generic-usb-service" "$dest/driver/bin/simrig-generic-usb-service"
-    chown -R root:root "$dest/driver"
-    chmod -R go-w "$dest"
-
-    # Brands: the adapters and the drivers, with the bundled driver sources.
+    # The adapters and the drivers, with the bundled driver sources.
     for brand in $BRANDS; do
         # A fresh copy: nothing left over from the previous version.
         rm -rf "${plugins:?}/$brand"
@@ -47,10 +34,9 @@ install)
         chown -R root:root "$plugins/$brand"
         chmod -R go-w "$plugins/$brand"
     done
-    echo "installed: $helper, $policy, $dest, $(echo "$BRANDS" | sed "s|[^ ]*|$plugins/&|g")"
+    echo "installed: $helper, $policy, $(echo "$BRANDS" | sed "s|[^ ]*|$plugins/&|g")"
     ;;
 remove)
-    rm -rf "$plugins/generic-usb"
     for brand in $BRANDS; do
         rm -rf "${plugins:?}/$brand"
     done

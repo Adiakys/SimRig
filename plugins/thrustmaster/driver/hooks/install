@@ -43,6 +43,13 @@ t150=0
 t150_ensure || t150=$?
 [ "$t150" = 1 ] && exit 1
 
+# The TMX is switched from now on, one already plugged in too. After hid-t150, which is built for
+# the wheels it finds: the TMX goes away while it switches.
+tmx_rules | udev_install "$TMX_RULES"
+if usb_present 044f $TMX_XBOX; then
+    "$SIMRIG_DRIVER_BIN/simrig-tmx-start" || true
+fi
+
 udev_apply hid hidraw
 if [ "$rc" = 3 ] || [ "$t150" = 3 ]; then
     echo "Thrustmaster driver installed: $(mod_key_message)"

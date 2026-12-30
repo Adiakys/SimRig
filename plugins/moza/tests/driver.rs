@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use simrig_driver::testing::{KERNEL, Sandbox, driver_copy};
+use simrig_driver::testing::{KERNEL, Sandbox};
 
 const DRIVER: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/driver");
 const RULES: &str = "etc/udev/rules.d/71-simrig-moza.rules";
@@ -128,16 +128,15 @@ fn contract_version_is_the_bundled_one() {
     assert_eq!(contract.version, version());
 }
 
-/// Shifters with buttons only get a joystick clone games list: its program ships inside the
-/// driver, and a rule runs it for each one plugged in.
+/// Shifters with buttons only get a joystick clone games list: a rule runs its program for each
+/// one plugged in.
 #[test]
 fn shifters_with_buttons_only_get_a_joystick_clone() {
-    let driver = driver_copy(Path::new(DRIVER), "moza-clone", &["simrig-joystick-clone"]);
-    let sb = Sandbox::new(&driver, "moza", "clone", true);
+    let sb = sandbox("clone", true);
     sb.module("hid-universal-pidff", "", true);
 
     sb.install();
-    let clone = sb.data.join("bin/simrig-joystick-clone");
+    let clone = sb.programs.join("simrig-joystick-clone");
     assert!(clone.is_file());
     let rules = sb.read(CLONE_RULES);
     assert!(
@@ -148,22 +147,11 @@ fn shifters_with_buttons_only_get_a_joystick_clone() {
 
     let (ok, _, err) = sb.hook("uninstall");
     assert!(ok, "{err}");
-    assert!(!sb.file(CLONE_RULES).exists() && !clone.exists());
+    assert!(!sb.file(CLONE_RULES).exists());
     assert!(
         sb.log()
             .contains("systemctl stop simrig-moza-clone-*.service"),
         "{}",
         sb.log()
     );
-}
-
-/// Without the clone's program shifters stay as they are: never hidden with nothing in their
-/// place.
-#[test]
-fn without_the_clone_shifters_are_not_hidden() {
-    let sb = sandbox("no-clone", true);
-    sb.module("hid-universal-pidff", "", true);
-    sb.install();
-    assert!(sb.file(RULES).exists());
-    assert!(!sb.file(CLONE_RULES).exists());
 }
