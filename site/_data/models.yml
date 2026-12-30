@@ -60,4 +60,4 @@
   rows:
     - { name: "H-pattern shifters", tested: true }
     - { name: "Handbrakes", tested: true }
-    - { name: "Sequential shifters" }
+    - { name: "Sequential shifters, and shifters with both modes" }

@@ -47,4 +47,6 @@ Settings are re-applied at every plug-in. Rotation is not: games set it as they 
 - Rotation changes only with the wheel near the center (within half the new rotation), or the
   base would lose force feedback until it is plugged in again: SimRig says so.
 - Centering is set in Simagic's software, not in SimRig yet.
-- Pedal sets, shifters and handbrakes on their own USB are not supported yet.
+- Shifters and handbrakes on their own USB are set up by moving them, like
+  [any USB device]({{ '/usb-shifter-handbrake-linux/' | relative_url }}). Pedal sets on their own
+  USB are not supported yet.
