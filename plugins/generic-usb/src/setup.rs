@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+use simrig_plugin_kit::shifter::{Gate, position_name, position_title};
 use simrig_plugin_sdk::prelude::*;
 
 use crate::adapter::{Shared, joystick_name, save_config};
@@ -96,17 +97,19 @@ impl DeviceSetup {
             .unwrap_or(0)
     }
 
-    /// Names of the positions to map, in order.
+    /// The positions to map, in order.
     fn positions(&self) -> Vec<String> {
-        let mut positions = Vec::new();
-        if self.kind.starts_with("h_") {
-            positions.extend((1..=self.gears).map(ordinal));
-            positions.push("reverse".into());
+        let gears = Gate::HPattern {
+            gears: self.gears as u8,
+            // The positions are the same wherever reverse is.
+            reverse_position: "right_down",
+        };
+        match self.kind.as_str() {
+            "h_shifter" => gears.positions(),
+            "sequential" => Gate::Sequential.positions(),
+            "h_and_sequential" => [gears.positions(), Gate::Sequential.positions()].concat(),
+            _ => Vec::new(),
         }
-        if self.kind.ends_with("sequential") {
-            positions.extend(["shift up".into(), "shift down".into()]);
-        }
-        positions
     }
 
     /// Shifting up and down is mapped now: at once, or once the gears and reverse are.
@@ -187,19 +190,9 @@ impl DeviceSetup {
                 .action(StepAction::cancel()),
             Stage::Position(i, _) => {
                 let positions = self.positions();
-                let name = &positions[*i];
-                let (title, target) = match name.as_str() {
-                    "shift up" => (format!("Hold the lever in {name}"), "+".to_string()),
-                    "shift down" => (format!("Hold the lever in {name}"), "-".to_string()),
-                    "reverse" => ("Engage reverse and hold it".into(), "R".to_string()),
-                    _ => (
-                        format!("Move the lever to {name} gear and hold it"),
-                        (i + 1).to_string(),
-                    ),
-                };
-                Step::new(&title)
+                Step::new(&position_title(&positions[*i]))
                     .text("The position is detected as soon as the lever stays still.")
-                    .preview(self.preview(Some(target)))
+                    .preview(self.preview(Some(positions[*i].clone())))
                     .element(self.table())
                     .waiting()
                     .progress(*i as u32 + 1, positions.len() as u32)
@@ -300,23 +293,17 @@ impl DeviceSetup {
             }
             _ => {
                 let positions = self.positions();
-                let gears = positions.iter().filter(|p| !p.starts_with("shift")).count();
-                let shown = if self.sequential() && !matches!(self.stage, Stage::Switch) {
-                    gears..positions.len()
-                } else {
-                    0..gears
-                };
-                for (i, name) in positions
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| shown.contains(i))
-                {
+                let shifts = self.sequential() && !matches!(self.stage, Stage::Switch);
+                for (i, position) in positions.iter().enumerate() {
+                    if matches!(position.as_str(), "+" | "-") != shifts {
+                        continue;
+                    }
                     let input = self
                         .taken
                         .get(i)
                         .map(Signature::describe)
                         .unwrap_or_else(|| "waiting".into());
-                    rows.push(vec![capitalize(name), input]);
+                    rows.push(vec![position_name(position), input]);
                 }
             }
         }
@@ -343,7 +330,8 @@ impl DeviceSetup {
         );
     }
 
-    fn after_rest(&self) -> Stage {
+    /// The rest position is known: the next position, or the handbrake, is mapped.
+    fn next_input(&self) -> Stage {
         if self.kind == "handbrake" {
             Stage::Pull {
                 furthest: None,
@@ -431,7 +419,7 @@ impl DeviceSetup {
                         .zip(&reports)
                         .all(|(rest, report)| rest.is_some() || report.is_none());
                 if ready {
-                    (self.after_rest(), true)
+                    (self.next_input(), true)
                 } else {
                     (Stage::Rest(watches), false)
                 }
@@ -462,8 +450,8 @@ impl DeviceSetup {
                         let positions = self.positions();
                         let notice = format!(
                             "That is {} already: move to {}.",
-                            named(&positions[t]),
-                            named(&positions[index])
+                            position_name(&positions[t]).to_lowercase(),
+                            position_name(&positions[index]).to_lowercase()
                         );
                         let changed = self.notice.as_ref().map(|(_, n)| n) != Some(&notice);
                         self.notice = Some((Level::Info, notice));
@@ -476,14 +464,8 @@ impl DeviceSetup {
                         let stage = match self.positions().get(index + 1).map(String::as_str) {
                             None => Stage::Summary,
                             // After the gears: the switch may change the rest position.
-                            Some("shift up") => Stage::Switch,
-                            Some(_) => {
-                                let n = watches.len();
-                                Stage::Position(
-                                    index + 1,
-                                    (0..n).map(|_| PositionWatch::default()).collect(),
-                                )
-                            }
+                            Some("+") => Stage::Switch,
+                            Some(_) => self.next_input(),
                         };
                         (stage, true)
                     }
@@ -536,31 +518,6 @@ fn distance(rest: &Rest, report: &[u8]) -> u64 {
             }
         })
         .sum()
-}
-
-fn ordinal(n: i64) -> String {
-    let suffix = match (n % 10, n % 100) {
-        (1, x) if x != 11 => "st",
-        (2, x) if x != 12 => "nd",
-        (3, x) if x != 13 => "rd",
-        _ => "th",
-    };
-    format!("{n}{suffix}")
-}
-
-fn named(position: &str) -> String {
-    match position {
-        "reverse" | "shift up" | "shift down" => position.to_string(),
-        _ => format!("{position} gear"),
-    }
-}
-
-fn capitalize(text: &str) -> String {
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().chain(chars).collect(),
-        None => String::new(),
-    }
 }
 
 impl Procedure for DeviceSetup {
@@ -653,6 +610,8 @@ impl Procedure for DeviceSetup {
                 let mut s = self.state.borrow_mut();
                 s.saved = Some(config.clone());
                 s.draft = Some(config);
+                // On a shifter with both modes, sequential was mapped last.
+                s.sequential = true;
                 return Ok(Outcome::finished(format!(
                     "Set up as {what}. Games see it as “{name}”."
                 )));
@@ -667,19 +626,5 @@ impl Procedure for DeviceSetup {
     fn poll(&mut self) -> Option<Outcome> {
         let moved = self.advance(Instant::now());
         moved.then(|| Outcome::Step(self.step()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ordinals() {
-        assert_eq!(ordinal(1), "1st");
-        assert_eq!(ordinal(2), "2nd");
-        assert_eq!(ordinal(3), "3rd");
-        assert_eq!(ordinal(7), "7th");
-        assert_eq!(capitalize("reverse"), "Reverse");
     }
 }

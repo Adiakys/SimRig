@@ -574,7 +574,7 @@ plugin can add any procedure without touching the core.
   | `Notice` | info, success, warning, error |
   | actions | buttons with a role (primary, secondary, cancel) and an optional confirmation |
 
-  A step can be **waiting**: the plugin moves on by itself (e.g. "move the lever to 3rd gear",
+  A step can be **waiting**: the plugin moves on by itself (e.g. "engage gear 3",
   then it detects the input) and notifies `procedure/update`.
   A step can carry a **preview**: a component type with standard values (`gears`,
   `reverse_position`, `mode`, `gear`, `position`) and a `target` (`3`, `R`, `+`). The app draws it

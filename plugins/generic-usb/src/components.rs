@@ -55,10 +55,6 @@ impl GenericShifter {
     pub fn new(state: Shared) -> Self {
         Self { state }
     }
-
-    fn sequential_mode(&self) -> bool {
-        self.state.borrow().sequential_mode()
-    }
 }
 
 impl Component for GenericShifter {
@@ -85,7 +81,7 @@ impl Component for GenericShifter {
 
 impl Shifter for GenericShifter {
     fn gear(&mut self) -> Support<Gear> {
-        if self.sequential_mode() {
+        if self.state.borrow().sequential {
             return Support::depends_on("mode", Value::Choice("h_pattern".into()));
         }
         if let Some(u) = unavailable(&self.state) {
@@ -109,7 +105,7 @@ impl Shifter for GenericShifter {
     }
 
     fn sequential(&mut self) -> Support<[bool; 2]> {
-        if !self.sequential_mode() {
+        if !self.state.borrow().sequential {
             return Support::depends_on("mode", Value::Choice("sequential".into()));
         }
         if let Some(u) = unavailable(&self.state) {
@@ -130,13 +126,13 @@ impl Shifter for GenericShifter {
             return Support::not_in_driver();
         };
         match (param, &config.setup) {
+            (ShifterParam::Gears | ShifterParam::ReversePosition, _) if s.sequential => {
+                Support::depends_on("mode", Value::Choice("h_pattern".into()))
+            }
             // Set by the setup: one value, shown so the gate is drawn right.
             (ShifterParam::Gears, Setup::HShifter { gears, .. }) => {
                 let g = i64::from(*gears);
                 Support::Supported(ParamSpec::int(g, g, g, 1).persistent())
-            }
-            (ShifterParam::Gears, Setup::Sequential { .. }) => {
-                Support::depends_on("mode", Value::Choice("h_pattern".into()))
             }
             (
                 ShifterParam::ReversePosition,
@@ -150,11 +146,8 @@ impl Shifter for GenericShifter {
                 )
                 .persistent(),
             ),
-            (ShifterParam::ReversePosition, Setup::Sequential { .. }) => {
-                Support::depends_on("mode", Value::Choice("h_pattern".into()))
-            }
             // Set by the setup, or by the shifter's own switch.
-            (ShifterParam::Mode, _) if s.sequential_mode() => Support::Supported(
+            (ShifterParam::Mode, _) if s.sequential => Support::Supported(
                 ParamSpec::choice("sequential", &[("sequential", "Sequential")]).persistent(),
             ),
             (ShifterParam::Mode, _) => Support::Supported(

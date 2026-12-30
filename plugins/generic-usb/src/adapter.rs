@@ -31,6 +31,9 @@ pub struct DeviceState {
     pub saved: Option<DeviceConfig>,
     /// The setup shown in the app: the saved one with the changes not saved yet.
     pub draft: Option<DeviceConfig>,
+    /// The lever is sequential. On a shifter with a switch, which says nothing by itself, the
+    /// mode is the one last used.
+    pub sequential: bool,
     /// What the app was told the device is (to notice a new setup, or the other mode).
     pub attached: Option<Shape>,
 }
@@ -69,10 +72,8 @@ impl DeviceState {
         Some(config.decode(&report))
     }
 
-    /// The lever is sequential. On a shifter with a switch, which says nothing by itself, the
-    /// mode is the one last used.
-    pub fn sequential_mode(&self) -> bool {
-        match self.draft.as_ref().map(|c| &c.setup) {
+    fn notice_mode(&mut self) {
+        self.sequential = match self.draft.as_ref().map(|c| &c.setup) {
             Some(Setup::Sequential { .. }) => true,
             Some(Setup::HShifter {
                 sequential: Some(_),
@@ -80,15 +81,15 @@ impl DeviceState {
             }) => match self.state() {
                 Some(s) if s.slot.is_some() => false,
                 Some(s) if s.sequential.contains(&true) => true,
-                _ => self.attached.is_some_and(|(_, sequential)| sequential),
+                _ => self.sequential,
             },
             _ => false,
-        }
+        };
     }
 
     fn shape(&self) -> Option<Shape> {
         let config = self.draft.as_ref()?;
-        Some((kind_of(&config.setup), self.sequential_mode()))
+        Some((kind_of(&config.setup), self.sequential))
     }
 
     pub fn file_stem(&self) -> String {
@@ -210,10 +211,12 @@ impl Adapter for GenericAdapter {
             reports: None,
             read_error: None,
             draft: saved.clone(),
+            sequential: false,
             attached: None,
             saved,
         };
         state.reopen();
+        state.notice_mode();
         state.attached = state.shape();
         let shared = Rc::new(RefCell::new(state));
         self.devices.insert(device.id.clone(), shared.clone());
@@ -267,6 +270,7 @@ impl Adapter for GenericAdapter {
             if s.reports.is_none() || broken {
                 s.reopen();
             }
+            s.notice_mode();
         }
         for (device, state) in &self.devices {
             let now = state.borrow().shape();
