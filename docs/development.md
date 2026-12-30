@@ -144,8 +144,9 @@ SIMRIG_UPDATE_FINGERPRINTS=1 cargo test -p simrig-driver --test fingerprints
 
 `site/` is the public site, <https://adiakys.github.io/SimRig/>: Jekyll as GitHub Pages builds it
 (`github-pages` gem, no plugins beyond `jekyll-seo-tag` and `jekyll-sitemap`), published by
-`.github/workflows/pages.yml` on every push to `main` that touches it (Settings → Pages → Source:
-GitHub Actions, once). It follows `DESIGN.md`: the app's colours, fonts and device drawings, and
+`.github/workflows/pages.yml` with every stable release, so that it describes what can be
+installed. To publish a correction sooner, run the workflow by hand: from `main` it publishes what
+is not released yet too. It follows `DESIGN.md`: the app's colours, fonts and device drawings, and
 pieces of the app rebuilt in HTML (marked `data-ui`) that move like the real ones.
 
 ```sh

@@ -1,19 +1,16 @@
 # Publish the public site (site/) on GitHub Pages: https://adiakys.github.io/SimRig/
 #
-# Needs Settings → Pages → Source: "GitHub Actions" (once).
+# Needs, once: Settings → Pages → Source: "GitHub Actions", and Settings → Environments →
+# github-pages: the tags `v*` allowed to deploy.
 
 name: Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - site/**
-      - assets/fonts/**
-      - assets/devices/**
-      - crates/simrig-gui/ui/icons/mark.svg
-      - scripts/site.sh
-      - .github/workflows/pages.yml
+  # Stable releases only (not pre-releases), from their tag: the site describes what can be
+  # installed.
+  release:
+    types: [released]
+  # By hand, to publish a correction sooner.
   workflow_dispatch:
 
 permissions:
