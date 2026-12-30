@@ -35,7 +35,7 @@ impl Gate {
     }
 
     /// The positions, in the order they are mapped.
-    fn positions(self) -> Vec<String> {
+    pub fn positions(self) -> Vec<String> {
         match self {
             Gate::Sequential => vec!["+".into(), "-".into()],
             Gate::HPattern { gears, .. } => (1..=gears)
@@ -69,12 +69,21 @@ pub fn pressed<D: HasHid>(device: &D) -> BTreeSet<u16> {
 const NO_GEARS: &str = "A sequential shifter has no gear positions.";
 
 /// A position's name: on the button it is on, in the mapping's steps.
-fn position_name(position: &str) -> String {
+pub fn position_name(position: &str) -> String {
     match position {
         "+" => "Shift up".into(),
         "-" => "Shift down".into(),
         "R" => "Reverse".into(),
         gear => format!("Gear {gear}"),
+    }
+}
+
+/// What to do to map a position: the title of its step.
+pub fn position_title(position: &str) -> String {
+    let name = position_name(position);
+    match position {
+        "+" | "-" => format!("{name} and hold the lever"),
+        _ => format!("Engage {} and hold it", name.to_lowercase()),
     }
 }
 
@@ -352,14 +361,7 @@ impl<D: HasHid> MapShifter<D> {
                 ))
                 .action(StepAction::cancel());
         };
-        let title = match position.as_str() {
-            "+" | "-" => format!("{} and hold the lever", position_name(position)),
-            _ => format!(
-                "Engage {} and hold it",
-                position_name(position).to_lowercase()
-            ),
-        };
-        Step::new(&title)
+        Step::new(&position_title(position))
             .text("Hold it until it is detected, then release it.")
             .element(self.table())
             .preview(self.preview(Some(position)))

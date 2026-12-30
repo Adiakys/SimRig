@@ -24,7 +24,8 @@ joystick.
 1. Plug it in and open **Add device** in SimRig. If it is not listed, turn on **Show every USB
    device**, then choose it.
 2. Say what it is: **H-pattern shifter** (4 to 8 forward gears, reverse left-up or right-down),
-   **sequential shifter** or **handbrake**.
+   **sequential shifter**, **H and sequential** (a shifter with a switch between the two) or
+   **handbrake**.
 3. Leave it at rest, so SimRig learns what to ignore.
 4. Move it when asked: each gear and reverse in turn, up and down for a sequential shifter, or
    pull the handbrake fully.

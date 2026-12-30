@@ -33,6 +33,9 @@ pub enum Setup {
         reverse_position: String,
         forward: Vec<Signature>,
         reverse: Signature,
+        /// Up and down, on a shifter with a switch between H-pattern and sequential.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sequential: Option<[Signature; 2]>,
     },
     Sequential {
         up: Signature,
@@ -265,6 +268,7 @@ mod tests {
                 reverse_position: "right_down".into(),
                 forward: vec![gear(2, 0), gear(2, 1)],
                 reverse: gear(2, 6),
+                sequential: None,
             },
         }
     }
@@ -275,6 +279,17 @@ mod tests {
         let text = config.to_toml();
         assert_eq!(DeviceConfig::parse(&text).unwrap(), config);
         assert!(text.contains("kind = \"h_shifter\""), "{text}");
+        // As setups saved before shifters with a switch.
+        assert!(!text.contains("sequential"), "{text}");
+    }
+
+    #[test]
+    fn sequential_mode_roundtrip() {
+        let mut config = shifter();
+        if let Setup::HShifter { sequential, .. } = &mut config.setup {
+            *sequential = Some([gear(3, 2), gear(3, 1)]);
+        }
+        assert_eq!(DeviceConfig::parse(&config.to_toml()).unwrap(), config);
     }
 
     #[test]

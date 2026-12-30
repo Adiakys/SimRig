@@ -8,8 +8,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
+use simrig_host::testing::until;
 use simrig_host::{Host, HostEvent, HostOptions, Target};
-use simrig_model::{Gear, ProcedureState, Step, Value};
+use simrig_model::{Gear, ItemSpec, ProcedureState, Step, Support, Value};
 
 const KEY: &str = "usb:1234:0001";
 const PORT: &str = "9-1";
@@ -198,16 +199,16 @@ fn shifter_set_up_by_moving_it() {
         env.report(noise);
         std::thread::sleep(Duration::from_millis(150));
     }
-    wait_step(&mut host, &session, "1st gear", |s| {
-        s.title.contains("1st gear")
+    wait_step(&mut host, &session, "gear 1", |s| {
+        s.title.contains("gear 1")
     });
 
     // Each gear: one bit of byte 2, held still, and where the lever is in byte 1, which does not
     // count. A gear already taken is refused.
     let gears = [
-        ("2nd gear", "01 9c 01"),
-        ("3rd gear", "02 63 02"),
-        ("4th gear", "03 9c 04"),
+        ("gear 2", "01 9c 01"),
+        ("gear 3", "02 63 02"),
+        ("gear 4", "03 9c 04"),
         ("reverse", "00 63 08"),
     ];
     for (next, report) in gears {
@@ -276,6 +277,91 @@ fn shifter_set_up_by_moving_it() {
         host.poll();
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// Waits for the shifter to be in `mode`: the app draws its gate.
+fn wait_mode(host: &mut Host, shifter: &str, mode: &str) {
+    until(host, mode, |h| {
+        let item = h.find(shifter).unwrap().description.item("mode");
+        matches!(&item.unwrap().support, Support::Supported(ItemSpec::Param(s)) if s.value.as_str() == Some(mode))
+    });
+}
+
+/// A shifter with a switch between H-pattern and sequential: one setup for both.
+#[test]
+fn shifter_with_both_modes() {
+    let env = Env::new("both");
+    // Byte 1 tells the switch, byte 2 holds the gears, reverse, up and down.
+    env.plug("00 00 00");
+    let mut host = env.start();
+    let device = assign(&mut host);
+    let (session, _) = start_setup(&mut host, &device);
+    submit(
+        &mut host,
+        &session,
+        "next",
+        &[
+            ("kind", Value::Choice("h_and_sequential".into())),
+            ("gears", Value::Int(4)),
+            ("reverse_position", Value::Choice("right_down".into())),
+        ],
+    );
+    let map = |host: &mut Host, steps: &[(&str, &str)]| {
+        for (title, report) in steps {
+            wait_step(host, &session, title, |s| s.title.contains(title));
+            env.report(report);
+        }
+    };
+    map(
+        &mut host,
+        &[
+            ("gear 1", "00 00 01"),
+            ("gear 2", "00 00 02"),
+            ("gear 3", "00 00 04"),
+            ("gear 4", "00 00 08"),
+            ("reverse", "00 00 10"),
+            // The switch moves, and is not taken for shifting up.
+            ("Switch the shifter to sequential", "00 01 00"),
+        ],
+    );
+    std::thread::sleep(Duration::from_millis(100));
+    submit(&mut host, &session, "next", &[]);
+    map(
+        &mut host,
+        &[("Shift up", "00 01 40"), ("Shift down", "00 01 20")],
+    );
+    wait_step(&mut host, &session, "summary", |s| {
+        s.title == "Check the mapping"
+    });
+    submit(&mut host, &session, "save", &[]);
+
+    // Sequential was mapped last. Then the mode follows the lever: the switch says nothing until
+    // it is used.
+    let shifter = component(&mut host, "shifter");
+    wait_mode(&mut host, &shifter, "sequential");
+    let gears = host.find(&shifter).unwrap().description.item("gears");
+    assert!(matches!(gears.unwrap().support, Support::Unsupported(_)));
+    env.report("00 00 02");
+    wait_mode(&mut host, &shifter, "h_pattern");
+    let inputs = host.read_inputs(&shifter).unwrap();
+    assert_eq!(inputs.get("gear"), Some(&Value::Gear(Gear::Forward(2))));
+    env.report("00 01 40");
+    wait_mode(&mut host, &shifter, "sequential");
+    let inputs = host.read_inputs(&shifter).unwrap();
+    assert_eq!(
+        inputs.get("sequential"),
+        Some(&Value::Buttons(vec![true, false]))
+    );
+    // Released: still sequential.
+    env.report("00 01 00");
+    std::thread::sleep(Duration::from_millis(100));
+    let inputs = host.read_inputs(&shifter).unwrap();
+    assert_eq!(
+        inputs.get("sequential"),
+        Some(&Value::Buttons(vec![false, false]))
+    );
+    env.report("00 00 10");
+    wait_mode(&mut host, &shifter, "h_pattern");
 }
 
 #[test]

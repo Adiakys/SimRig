@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
+use simrig_plugin_kit::shifter::{Gate, position_name, position_title};
 use simrig_plugin_sdk::prelude::*;
 
 use crate::adapter::{Shared, joystick_name, save_config};
@@ -13,9 +14,10 @@ use crate::detect::{self, HandbrakeFound, PositionWatch, Rest, RestWatch, Seen};
 /// How long the handbrake must stay at its furthest point to be taken as fully pulled.
 const PULL_HOLD: Duration = Duration::from_millis(600);
 
-const KINDS: [(&str, &str); 3] = [
+const KINDS: [(&str, &str); 4] = [
     ("h_shifter", "H-pattern shifter"),
     ("sequential", "Sequential shifter"),
+    ("h_and_sequential", "H and sequential"),
     ("handbrake", "Handbrake"),
 ];
 
@@ -24,6 +26,8 @@ enum Stage {
     Access,
     Kind,
     Rest(Vec<RestWatch>),
+    /// A shifter with both modes: its gears are mapped, its switch goes to sequential.
+    Switch,
     /// The n-th position of a shifter.
     Position(usize, Vec<PositionWatch>),
     /// The handbrake, pulled fully and held.
@@ -55,8 +59,16 @@ impl DeviceSetup {
             Some(Setup::HShifter {
                 gears,
                 reverse_position,
+                sequential,
                 ..
-            }) => ("h_shifter", i64::from(*gears), reverse_position.clone()),
+            }) => (
+                match sequential {
+                    Some(_) => "h_and_sequential",
+                    None => "h_shifter",
+                },
+                i64::from(*gears),
+                reverse_position.clone(),
+            ),
             Some(Setup::Sequential { .. }) => ("sequential", 6, "right_down".into()),
             Some(Setup::Handbrake(_)) => ("handbrake", 6, "right_down".into()),
             None => ("h_shifter", 6, "right_down".into()),
@@ -85,16 +97,25 @@ impl DeviceSetup {
             .unwrap_or(0)
     }
 
-    /// Names of the positions to map, in order.
+    /// The positions to map, in order.
     fn positions(&self) -> Vec<String> {
+        let gears = Gate::HPattern {
+            gears: self.gears as u8,
+            // The positions are the same wherever reverse is.
+            reverse_position: "right_down",
+        };
         match self.kind.as_str() {
-            "h_shifter" => (1..=self.gears)
-                .map(ordinal)
-                .chain(["reverse".to_string()])
-                .collect(),
-            "sequential" => vec!["shift up".into(), "shift down".into()],
+            "h_shifter" => gears.positions(),
+            "sequential" => Gate::Sequential.positions(),
+            "h_and_sequential" => [gears.positions(), Gate::Sequential.positions()].concat(),
             _ => Vec::new(),
         }
+    }
+
+    /// Shifting up and down is mapped now: at once, or once the gears and reverse are.
+    fn sequential(&self) -> bool {
+        self.kind == "sequential"
+            || self.kind == "h_and_sequential" && self.taken.len() as i64 > self.gears
     }
 
     fn step(&self) -> Step {
@@ -161,22 +182,17 @@ impl DeviceSetup {
                 )
                 .waiting()
                 .action(StepAction::cancel()),
+            Stage::Switch => Step::new("Switch the shifter to sequential")
+                .preview(self.preview(None))
+                .text("Its gears are mapped: shifting up and down is next.")
+                .element(self.table())
+                .action(StepAction::next())
+                .action(StepAction::cancel()),
             Stage::Position(i, _) => {
                 let positions = self.positions();
-                let name = &positions[*i];
-                let title = match self.kind.as_str() {
-                    "sequential" => format!("Hold the lever in {name}"),
-                    _ if name == "reverse" => "Engage reverse and hold it".into(),
-                    _ => format!("Move the lever to {name} gear and hold it"),
-                };
-                let target = match self.kind.as_str() {
-                    "sequential" => if *i == 0 { "+" } else { "-" }.to_string(),
-                    _ if name == "reverse" => "R".to_string(),
-                    _ => (i + 1).to_string(),
-                };
-                Step::new(&title)
+                Step::new(&position_title(&positions[*i]))
                     .text("The position is detected as soon as the lever stays still.")
-                    .preview(self.preview(Some(target)))
+                    .preview(self.preview(Some(positions[*i].clone())))
                     .element(self.table())
                     .waiting()
                     .progress(*i as u32 + 1, positions.len() as u32)
@@ -232,8 +248,8 @@ impl DeviceSetup {
                     }),
                 )
             }
-            kind => {
-                let mode = if kind == "sequential" {
+            _ => {
+                let mode = if self.sequential() {
                     "sequential"
                 } else {
                     "h_pattern"
@@ -254,6 +270,8 @@ impl DeviceSetup {
         }
     }
 
+    /// What is mapped. A shifter with both modes shows its gears up to the switch, then up and
+    /// down: the smallest window has no room for all of them.
     fn table(&self) -> Element {
         let mut rows: Vec<Vec<String>> = Vec::new();
         match self.kind.as_str() {
@@ -275,13 +293,17 @@ impl DeviceSetup {
             }
             _ => {
                 let positions = self.positions();
-                for (i, name) in positions.iter().enumerate() {
+                let shifts = self.sequential() && !matches!(self.stage, Stage::Switch);
+                for (i, position) in positions.iter().enumerate() {
+                    if matches!(position.as_str(), "+" | "-") != shifts {
+                        continue;
+                    }
                     let input = self
                         .taken
                         .get(i)
                         .map(Signature::describe)
                         .unwrap_or_else(|| "waiting".into());
-                    rows.push(vec![capitalize(name), input]);
+                    rows.push(vec![position_name(position), input]);
                 }
             }
         }
@@ -292,11 +314,15 @@ impl DeviceSetup {
     }
 
     fn begin_mapping(&mut self) {
-        self.rests = vec![None; self.interfaces()];
         self.interface = None;
         self.taken.clear();
         self.handbrake = None;
         self.notice = None;
+        self.learn_rest();
+    }
+
+    fn learn_rest(&mut self) {
+        self.rests = vec![None; self.interfaces()];
         self.stage = Stage::Rest(
             (0..self.rests.len())
                 .map(|_| RestWatch::default())
@@ -304,7 +330,8 @@ impl DeviceSetup {
         );
     }
 
-    fn after_rest(&self) -> Stage {
+    /// The rest position is known: the next position, or the handbrake, is mapped.
+    fn next_input(&self) -> Stage {
         if self.kind == "handbrake" {
             Stage::Pull {
                 furthest: None,
@@ -312,7 +339,10 @@ impl DeviceSetup {
             }
         } else {
             let n = self.rests.len();
-            Stage::Position(0, (0..n).map(|_| PositionWatch::default()).collect())
+            Stage::Position(
+                self.taken.len(),
+                (0..n).map(|_| PositionWatch::default()).collect(),
+            )
         }
     }
 
@@ -320,9 +350,9 @@ impl DeviceSetup {
     fn config(&self) -> Option<DeviceConfig> {
         let s = self.state.borrow();
         let setup = match self.kind.as_str() {
-            "h_shifter" => {
+            "h_shifter" | "h_and_sequential" => {
                 let gears = usize::try_from(self.gears).ok()?;
-                if self.taken.len() != gears + 1 {
+                if self.taken.len() != self.positions().len() {
                     return None;
                 }
                 Setup::HShifter {
@@ -330,6 +360,7 @@ impl DeviceSetup {
                     reverse_position: self.reverse_position.clone(),
                     forward: self.taken[..gears].to_vec(),
                     reverse: self.taken[gears].clone(),
+                    sequential: self.taken[gears + 1..].to_vec().try_into().ok(),
                 }
             }
             "sequential" => Setup::Sequential {
@@ -388,7 +419,7 @@ impl DeviceSetup {
                         .zip(&reports)
                         .all(|(rest, report)| rest.is_some() || report.is_none());
                 if ready {
-                    (self.after_rest(), true)
+                    (self.next_input(), true)
                 } else {
                     (Stage::Rest(watches), false)
                 }
@@ -419,8 +450,8 @@ impl DeviceSetup {
                         let positions = self.positions();
                         let notice = format!(
                             "That is {} already: move to {}.",
-                            named(&positions[t], &self.kind),
-                            named(&positions[index], &self.kind)
+                            position_name(&positions[t]).to_lowercase(),
+                            position_name(&positions[index]).to_lowercase()
                         );
                         let changed = self.notice.as_ref().map(|(_, n)| n) != Some(&notice);
                         self.notice = Some((Level::Info, notice));
@@ -430,14 +461,11 @@ impl DeviceSetup {
                         self.interface = Some(i);
                         self.taken.push(sig);
                         self.notice = None;
-                        let stage = if index + 1 < self.positions().len() {
-                            let n = watches.len();
-                            Stage::Position(
-                                index + 1,
-                                (0..n).map(|_| PositionWatch::default()).collect(),
-                            )
-                        } else {
-                            Stage::Summary
+                        let stage = match self.positions().get(index + 1).map(String::as_str) {
+                            None => Stage::Summary,
+                            // After the gears: the switch may change the rest position.
+                            Some("+") => Stage::Switch,
+                            Some(_) => self.next_input(),
                         };
                         (stage, true)
                     }
@@ -493,31 +521,6 @@ fn distance(rest: &Rest, report: &[u8]) -> u64 {
             }
         })
         .sum()
-}
-
-fn ordinal(n: i64) -> String {
-    let suffix = match (n % 10, n % 100) {
-        (1, x) if x != 11 => "st",
-        (2, x) if x != 12 => "nd",
-        (3, x) if x != 13 => "rd",
-        _ => "th",
-    };
-    format!("{n}{suffix}")
-}
-
-fn named(position: &str, kind: &str) -> String {
-    match kind {
-        "h_shifter" if position != "reverse" => format!("{position} gear"),
-        _ => position.to_string(),
-    }
-}
-
-fn capitalize(text: &str) -> String {
-    let mut chars = text.chars();
-    match chars.next() {
-        Some(first) => first.to_uppercase().chain(chars).collect(),
-        None => String::new(),
-    }
 }
 
 impl Procedure for DeviceSetup {
@@ -586,6 +589,7 @@ impl Procedure for DeviceSetup {
                 }
                 self.begin_mapping();
             }
+            (Stage::Switch, "next") => self.learn_rest(),
             (Stage::Summary, "restart") => {
                 self.notice = None;
                 self.stage = Stage::Kind;
@@ -596,6 +600,11 @@ impl Procedure for DeviceSetup {
                     .ok_or_else(|| Error::failed("the mapping is incomplete"))?;
                 save_config(&config, host)?;
                 let what = match &config.setup {
+                    Setup::HShifter {
+                        gears,
+                        sequential: Some(_),
+                        ..
+                    } => format!("a {gears}-gear H-pattern and sequential shifter"),
                     Setup::HShifter { gears, .. } => format!("a {gears}-gear H-pattern shifter"),
                     Setup::Sequential { .. } => "a sequential shifter".into(),
                     Setup::Handbrake(_) => "a handbrake".into(),
@@ -604,6 +613,8 @@ impl Procedure for DeviceSetup {
                 let mut s = self.state.borrow_mut();
                 s.saved = Some(config.clone());
                 s.draft = Some(config);
+                // On a shifter with both modes, sequential was mapped last.
+                s.sequential = true;
                 return Ok(Outcome::finished(format!(
                     "Set up as {what}. Games see it as “{name}”."
                 )));
@@ -618,19 +629,5 @@ impl Procedure for DeviceSetup {
     fn poll(&mut self) -> Option<Outcome> {
         let moved = self.advance(Instant::now());
         moved.then(|| Outcome::Step(self.step()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ordinals() {
-        assert_eq!(ordinal(1), "1st");
-        assert_eq!(ordinal(2), "2nd");
-        assert_eq!(ordinal(3), "3rd");
-        assert_eq!(ordinal(7), "7th");
-        assert_eq!(capitalize("reverse"), "Reverse");
     }
 }
