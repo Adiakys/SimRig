@@ -39,8 +39,9 @@
   rows:
     - { name: "Alpha", tested: true }
     - { name: "EVO Sport", tested: true }
+    - { name: "EVO", tested: true }
     - { name: "Alpha Mini, Alpha U" }
-    - { name: "EVO, EVO Pro" }
+    - { name: "EVO Pro" }
 - page: pxn-linux
   name: PXN
   rows:

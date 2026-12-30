@@ -1241,8 +1241,8 @@ Another base of Simagic's own vendor id, given to the plugin by the user, gets a
 simagic-ff does not know it, so the reason says so instead of offering the driver. Alpha's
 vendor id is STMicroelectronics', shared with other devices: only its known id is taken.
 Tested end to end on a fake EVO Pro and fake Alphas with either firmware. Confirmed on real
-hardware: an Alpha and an Alpha EVO Sport (live inputs, rotation, force feedback and its
-settings, in games).
+hardware: an Alpha, an Alpha EVO Sport and an Alpha EVO (live inputs, rotation, force feedback
+and its settings, in games).
 
 ## 12. Decisions
 
