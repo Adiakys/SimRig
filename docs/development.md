@@ -169,8 +169,8 @@ row in the README too.
 ## Releases
 
 Publishing a GitHub Release (tag `v1.2.3`) runs `.github/workflows/release.yml`: it stamps the
-version, tests, builds, and attaches the packages (.deb, .rpm, Arch, .tar.gz) to the release.
-Locally, with
+version, builds, and attaches the packages (.deb, .rpm, Arch, .tar.gz) to the release. It does not
+run the tests: CI does, on every pull request and every night on `main`. Locally, with
 [nfpm](https://nfpm.goreleaser.com) installed:
 
 ```sh
